@@ -85,7 +85,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 <div id="dbbar" class="bar">Memuat…</div>
 
 <section id="v-do">
-  <h2>Buat DO / bon pengeluaran</h2>
+  <h2 id="do-h">Buat DO / bon pengeluaran</h2>
   <form id="fdo" class="box">
     <div class="grid">
       <label>No. DO / bon<input id="f-no" required placeholder="mis. BPB/2026/12/001"></label>
@@ -172,7 +172,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
     <div class="grid">
       <label>Username<input id="u-un" required autocapitalize="none" placeholder="mis. budi.gudang"></label>
       <label>Nama lengkap<input id="u-nama" required></label>
-      <label>Peran<select id="u-peran"><option value="gudang">Kerani gudang</option><option value="afdeling">Kerani afdeling</option><option value="admin">Admin</option></select></label>
+      <label>Peran<select id="u-peran"><option value="staff_gudang">Staff Gudang</option><option value="kerani_gudang">Kerani Gudang</option><option value="petugas_gudang">Petugas Gudang Pupuk</option><option value="petugas_afdeling">Petugas Afdeling</option><option value="ktu">KTU</option><option value="manager">Manager</option><option value="admin">Admin</option></select></label>
       <label id="u-afd-l">Afdeling<select id="u-afd"></select></label>
       <label>PIN baru (4-8 angka)<input id="u-pin" inputmode="numeric" placeholder="kosongkan jika tidak diubah"></label>
       <label>Status<select id="u-aktif"><option value="1">Aktif</option><option value="0">Nonaktif</option></select></label>
@@ -296,7 +296,7 @@ function status(s){
 const ids=()=>Object.keys(S.b).sort((a,b)=>(S.b[b].created||0)-(S.b[a].created||0));
 function renderDo(){
   const L=ids();
-  $('dolist').innerHTML=L.length?`<div class="scroll"><table class="stack"><thead><tr><th>No. DO</th><th>Tanggal</th><th>Pupuk</th><th>Tujuan</th><th class="n">Zak</th><th>Status</th><th></th></tr></thead><tbody>${L.map(id=>{const s=stats(id),b=s.b,[t,c]=status(s);return`<tr><td><b>${esc(b.no)}</b></td><td>${esc(b.tgl)}</td><td>${esc(b.jenis)} · ${esc(b.berat)} kg</td><td>${esc(b.afd)}</td><td class="n">${esc(b.qty)}</td><td><span class="tag ${c}">${t}</span></td><td><div class="row"><button data-l="${id}">Label QR</button><button class="d" data-x="${id}">Hapus</button></div></td></tr>`}).join('')}</tbody></table></div>`:'<p class="note">Belum ada DO. Buat DO pertama di atas.</p>';
+  $('dolist').innerHTML=L.length?`<div class="scroll"><table class="stack"><thead><tr><th>No. DO</th><th>Tanggal</th><th>Pupuk</th><th>Tujuan</th><th class="n">Zak</th><th>Status</th><th></th></tr></thead><tbody>${L.map(id=>{const s=stats(id),b=s.b,[t,c]=status(s);return`<tr><td><b>${esc(b.no)}</b></td><td>${esc(b.tgl)}</td><td>${esc(b.jenis)} · ${esc(b.berat)} kg</td><td>${esc(b.afd)}</td><td class="n">${esc(b.qty)}</td><td><span class="tag ${c}">${t}</span></td><td><div class="row"><button data-l="${id}">Label QR</button>${canDO()?`<button class="d" data-x="${id}">Hapus</button>`:''}</div></td></tr>`}).join('')}</tbody></table></div>`:'<p class="note">Belum ada DO. Buat DO pertama di atas.</p>';
 }
 $('dolist').onclick=e=>{
   const l=e.target.dataset.l,x=e.target.dataset.x;
@@ -324,7 +324,7 @@ function renderScanHead(){
   const g=mode=='gudang';
   $('sc-h').textContent=g?'Gudang: scan zak keluar':'Afdeling: scan zak diterima';
   if(g){const L=ids();$('sc-sel-l').innerHTML=`DO yang dikeluarkan<select id="sc-sel"><option value="">Pilih otomatis dari scan pertama</option>${L.map(id=>`<option value="${id}"${id==selDo?' selected':''}>${esc(S.b[id].no)} · ${esc(S.b[id].jenis)} → ${esc(S.b[id].afd)}</option>`).join('')}</select>`}
-  else{if(role()=='afdeling')selAfd=sess.user.afdeling;$('sc-sel-l').innerHTML=`Afdeling penerima<select id="sc-sel"${role()=='afdeling'?' disabled':''}><option value="">Pilih afdeling</option>${AFD.map(a=>`<option${a==selAfd?' selected':''}>${a}</option>`).join('')}</select>`}
+  else{if(role()=='petugas_afdeling')selAfd=sess.user.afdeling;$('sc-sel-l').innerHTML=`Afdeling penerima<select id="sc-sel"${role()=='petugas_afdeling'?' disabled':''}><option value="">Pilih afdeling</option>${AFD.map(a=>`<option${a==selAfd?' selected':''}>${a}</option>`).join('')}</select>`}
   $('sc-sel').onchange=e=>{if(g)selDo=e.target.value;else{selAfd=e.target.value;ls('ppk-afd',selAfd)}renderProg()};
 }
 function renderProg(){
@@ -450,14 +450,17 @@ $('s-copy').onclick=async()=>{try{await navigator.clipboard.writeText($('s-link'
 let syncing=false;
 function startSync(){if(syncing)return;syncing=true;pull();flush();setInterval(pull,10000);addEventListener('online',()=>{flush();pull()});addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
 /* ---- login & peran ---- */
-const ROLES={admin:['do','gudang','afdeling','rekap','users','setup','akun'],gudang:['do','gudang','rekap','akun'],afdeling:['afdeling','rekap','akun']};
-const PERAN={admin:'Admin',gudang:'Kerani gudang',afdeling:'Kerani afdeling'};
-function role(){return sess.user?sess.user.peran:''}
+const ROLES={admin:['do','gudang','afdeling','rekap','users','setup','akun'],staff_gudang:['do','gudang','rekap','akun'],kerani_gudang:['do','akun'],petugas_gudang:['gudang','rekap','akun'],petugas_afdeling:['afdeling','rekap','akun'],ktu:['rekap','do','akun'],manager:['rekap','do','akun']};
+const PERAN={admin:'Admin',staff_gudang:'Staff Gudang',kerani_gudang:'Kerani Gudang',petugas_gudang:'Petugas Gudang Pupuk',petugas_afdeling:'Petugas Afdeling',ktu:'KTU',manager:'Manager'};
+const canon=p=>p=='gudang'?'staff_gudang':p=='afdeling'?'petugas_afdeling':p;
+function role(){return sess.user?canon(sess.user.peran):''}
+const canDO=()=>['admin','staff_gudang','kerani_gudang'].includes(role());
 function allowed(){return ROLES[role()]||['akun']}
 function applyUser(){
   const u=sess.user;$('who').classList.toggle('hide',!u);
-  if(u){$('who').textContent=`${u.nama} · ${PERAN[u.peran]||u.peran}${u.afdeling?' · '+u.afdeling:''}`;$('sc-by').value=u.nama}
+  if(u){$('who').textContent=`${u.nama} · ${PERAN[canon(u.peran)]||u.peran}${u.afdeling?' · '+u.afdeling:''}`;$('sc-by').value=u.nama}
   const A=allowed();for(const a of $('nav').children)a.classList.toggle('hide',!A.includes(a.getAttribute('href').slice(1)));
+  $('fdo').classList.toggle('hide',!canDO());$('do-h').textContent=canDO()?'Buat DO / bon pengeluaran':'Daftar DO dan label';
 }
 async function api(body){const r=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json()}
 $('flogin').onsubmit=async e=>{
@@ -475,16 +478,16 @@ function logout(msg){
 }
 let confirmOut=0;
 $('logout').onclick=()=>logout();
-function renderAkun(){const u=sess.user||{};$('ak-info').innerHTML=`<b>${esc(u.nama)}</b><br><span class="note">Username: ${esc(u.username)} · ${esc(PERAN[u.peran]||u.peran)}${u.afdeling?' · '+esc(u.afdeling):''}</span>`}
+function renderAkun(){const u=sess.user||{};$('ak-info').innerHTML=`<b>${esc(u.nama)}</b><br><span class="note">Username: ${esc(u.username)} · ${esc(PERAN[canon(u.peran)]||u.peran)}${u.afdeling?' · '+esc(u.afdeling):''}</span>`}
 $('fpin').onsubmit=async e=>{e.preventDefault();$('p-msg').textContent='Menyimpan…';
   try{const j=await api({act:'pin',token:sess.token,old:$('p-old').value,pin:$('p-new').value});$('p-msg').textContent=j.ok?'PIN berhasil diganti.':(j.err=='auth'?'Sesi berakhir':j.err);if(j.ok){$('p-old').value='';$('p-new').value=''}}catch(err){$('p-msg').textContent='Tidak bisa terhubung.'}};
 /* ---- kelola pengguna (admin) ---- */
 let USERS=[];
 $('u-afd').innerHTML=AFD.map(a=>`<option>${a}</option>`).join('');
-const syncAfd=()=>$('u-afd-l').classList.toggle('hide',$('u-peran').value!='afdeling');$('u-peran').onchange=syncAfd;
-function fillUser(u){$('u-un').value=u?u.username:'';$('u-un').readOnly=!!u;$('u-nama').value=u?u.nama:'';$('u-peran').value=u?u.peran:'gudang';$('u-afd').value=u&&u.afdeling||AFD[0];$('u-pin').value='';$('u-aktif').value=!u||u.aktif?'1':'0';syncAfd();$('u-msg').textContent=u?'Mengubah '+u.username:''}
+const syncAfd=()=>$('u-afd-l').classList.toggle('hide',$('u-peran').value!='petugas_afdeling');$('u-peran').onchange=syncAfd;
+function fillUser(u){$('u-un').value=u?u.username:'';$('u-un').readOnly=!!u;$('u-nama').value=u?u.nama:'';$('u-peran').value=u?canon(u.peran):'staff_gudang';$('u-afd').value=u&&u.afdeling||AFD[0];$('u-pin').value='';$('u-aktif').value=!u||u.aktif?'1':'0';syncAfd();$('u-msg').textContent=u?'Mengubah '+u.username:''}
 $('u-new').onclick=()=>fillUser(null);
-function renderUsers(){$('ulist').innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Username</th><th>Nama</th><th>Peran</th><th>Afdeling</th><th>Status</th><th></th></tr></thead><tbody>${USERS.map((u,i)=>`<tr><td><b>${esc(u.username)}</b></td><td>${esc(u.nama)}</td><td>${esc(PERAN[u.peran]||u.peran)}</td><td>${esc(u.afdeling)}</td><td><span class="tag ${u.aktif?'t-ok':'t-mu'}">${u.aktif?'Aktif':'Nonaktif'}</span></td><td><button data-u="${i}">Ubah</button></td></tr>`).join('')}</tbody></table></div>`}
+function renderUsers(){$('ulist').innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Username</th><th>Nama</th><th>Peran</th><th>Afdeling</th><th>Status</th><th></th></tr></thead><tbody>${USERS.map((u,i)=>`<tr><td><b>${esc(u.username)}</b></td><td>${esc(u.nama)}</td><td>${esc(PERAN[canon(u.peran)]||u.peran)}</td><td>${esc(u.afdeling)}</td><td><span class="tag ${u.aktif?'t-ok':'t-mu'}">${u.aktif?'Aktif':'Nonaktif'}</span></td><td><button data-u="${i}">Ubah</button></td></tr>`).join('')}</tbody></table></div>`}
 $('ulist').onclick=e=>{const i=e.target.dataset.u;if(i!=null){fillUser(USERS[i]);$('fuser').scrollIntoView({behavior:'smooth'})}};
 async function loadUsers(){try{const j=await api({act:'users',token:sess.token});if(j.ok){USERS=j.users;renderUsers()}else $('ulist').innerHTML=`<p class="err">${esc(j.err)}</p>`}catch(e){$('ulist').innerHTML='<p class="err">Tidak bisa memuat pengguna.</p>'}}
 $('fuser').onsubmit=async e=>{e.preventDefault();$('u-msg').textContent='Menyimpan…';
