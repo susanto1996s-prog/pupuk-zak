@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pupuk Q · Kontrol Administrasi Pupuk</title>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.gstatic.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Narrow:wght@600&display=swap" rel="stylesheet">
 <style>
@@ -65,6 +67,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 details{border-top:1px solid var(--line);padding:8px 0}
 summary{cursor:pointer;font-weight:600;min-height:32px}
 .hide{display:none!important}
+.brand{display:flex;gap:14px;align-items:center}.brand img{width:clamp(48px,11vw,64px);height:auto;flex:none}.brand>div{flex:1}
 .seg{display:inline-flex;border:1.5px solid var(--g2);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0;min-height:40px}.seg button.on{background:var(--g2);color:#fff}
 #b-ttab tr.day{cursor:pointer}#b-ttab tr.day td:first-child::before{content:'▸ ';color:var(--mut)}#b-ttab tr.day.open td:first-child::before{content:'▾ '}
 #b-ttab tr.dsub td{font-size:13px;background:var(--card)}#b-ttab tfoot td{font-weight:700;border-top:2px solid var(--line)}
@@ -80,8 +83,10 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 </head>
 <body>
 <header>
+  <div class="brand"><img src="logo.png" alt="Logo Pupuk Q" width="64" height="64"><div>
   <h1>Pupuk Q</h1>
   <div class="who"><p class="sub">Kontrol Administrasi Pupuk</p><a href="#akun" id="who" class="hide"></a></div>
+  </div></div>
   <nav id="nav"><a href="#do">1. DO &amp; label</a><a href="#gudang">2. Gudang keluar</a><a href="#afdeling">3. Afdeling terima</a><a href="#rekap">4. Rekonsiliasi</a><a href="#users">Pengguna</a><a href="#setup">Pengaturan</a><a href="#akun">Akun</a></nav>
 </header>
 <main>
@@ -178,7 +183,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 </section>
 <section id="v-login" class="hide">
   <form id="flogin" class="box login">
-    <h2>Masuk</h2>
+    <img src="logo.png" alt="Logo Pupuk Q" width="96" height="96" style="display:block;margin:0 auto 8px"><h2 style="text-align:center">Masuk</h2>
     <label>Username<input id="l-u" autocomplete="username" autocapitalize="none" required></label>
     <label style="margin-top:10px">PIN<input id="l-p" type="password" inputmode="numeric" autocomplete="current-password" required></label>
     <div class="err" id="l-err"></div>
@@ -513,12 +518,13 @@ async function toExcel(R,btn){
     const out=X.write(wb,{bookType:'xlsx',type:'array'});saveBlob(R.file+'.xlsx',new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
   }catch(e){alertBar(e.message)}finally{btn.disabled=false;btn.textContent=o}
 }
+let logoP;const logoData=()=>logoP??=fetch('logo.png').then(r=>r.ok?r.blob():null).then(b=>b&&new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=()=>ok(null);f.readAsDataURL(b)})).catch(()=>null);
 async function toPdf(R,btn){
   const o=btn.textContent;btn.disabled=true;btn.textContent='Menyiapkan…';
   try{await loadLib('jspdf');await loadLib('at');const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
     const W=doc.internal.pageSize.getWidth();
-    doc.setFillColor(23,64,42);doc.rect(0,0,W,22,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text(R.title,12,10);
-    doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(R.period,12,17);doc.text(printedBy(),W-12,17,{align:'right'});
+    doc.setFillColor(23,64,42);doc.rect(0,0,W,22,'F');const lg=await logoData();const LX=lg?31:12;if(lg)doc.addImage(lg,'PNG',10,2,18,18);doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text(R.title,LX,10);
+    doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(R.period,LX,17);doc.text(printedBy(),W-12,17,{align:'right'});
     doc.setTextColor(20);let y=30;const bw=(W-24-6*3)/7;
     R.kpi.forEach(([k,v],i)=>{const x=12+i*(bw+3);doc.setDrawColor(217,224,218);doc.setFillColor(243,246,242);doc.roundedRect(x,y,bw,16,2,2,'FD');doc.setFontSize(8);doc.setTextColor(91,107,97);doc.text(k,x+3,y+5);doc.setFontSize(14);doc.setFont('helvetica','bold');if(i>=4&&v&&v!='0')doc.setTextColor(198,42,28);else doc.setTextColor(20,32,26);doc.text(String(v),x+3,y+13);doc.setFont('helvetica','normal')});
     y+=24;
