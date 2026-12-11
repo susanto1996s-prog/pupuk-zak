@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verifikasi pupuk per zak</title>
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Narrow:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: alat kerja lapangan, tegas dan cepat dibaca di bawah matahari
+   IDEA: surat jalan gudang + label stensil pada karung pupuk
+   PICTURE: layar scan besar dengan hasil berwarna penuh (hijau/kuning/merah)
+   COLOUR+TYPE: hijau daun sawit tua, putih karung, kuning urea; Archivo
+   LAYOUT: tab atas, satu kolom tenang, tabel rekap di bawah */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1712);--ink:light-dark(#14201a,#e9efe9);--mut:light-dark(#5b6b61,#9db0a3);--line:light-dark(#d9e0da,#2a3a30);--card:light-dark(#f3f6f2,#16231b);--g:#17402a;--g2:light-dark(#1f6b3f,#4fbf7b);--y:#f5b800;--r:light-dark(#c62a1c,#ff6b5c);--ok:light-dark(#e3f4e8,#143222);--wa:light-dark(#fff4cc,#3a2f08);--er:light-dark(#fde3df,#3d1511)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--g);color:#fff;padding:18px max(4vw,16px) 0}
+h1{font:800 clamp(24px,5vw,36px)/1.05 Archivo,sans-serif;margin:0 0 4px;text-wrap:balance}
+.sub{margin:0;color:#c9dccf;font-size:14px}
+nav{display:flex;gap:4px;margin-top:16px;overflow-x:auto}
+nav a{flex:none;color:#e5efe8;text-decoration:none;font:600 15px 'Archivo Narrow',sans-serif;padding:12px 16px;border-radius:10px 10px 0 0;min-height:44px}
+nav a.on{background:var(--bg);color:var(--ink)}
+main{max-width:980px;margin:0 auto;padding:20px max(4vw,16px) 60px}
+h2{font-size:22px;margin:0 0 12px}
+h3{font-size:17px;margin:20px 0 8px}
+.note{color:var(--mut);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+label{display:block;font-size:14px;font-weight:600}
+input,select,button{font:inherit;font-size:16px}
+input,select{width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:4px}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+button{min-height:44px;padding:8px 16px;border-radius:8px;border:1.5px solid var(--g2);background:transparent;color:var(--g2);font-weight:600;cursor:pointer}
+button.p{background:var(--g2);color:#fff;border-color:var(--g2)}
+button.d{border-color:var(--r);color:var(--r)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.bar{padding:10px 14px;border-radius:8px;font-size:14px;margin-bottom:14px;background:var(--wa)}
+.scan{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:700px){.scan{grid-template-columns:minmax(0,1fr)}}
+.cam{position:relative;background:#000;border-radius:12px;aspect-ratio:4/3;overflow:hidden;display:grid;place-items:center;color:#cfd8d2;text-align:center;font-size:14px;padding:0}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam .aim{position:absolute;inset:18%;border:3px solid var(--y);border-radius:12px;pointer-events:none}
+.res{border-radius:12px;padding:18px;min-height:150px;border:2px solid var(--line)}
+.res b{display:block;font-size:clamp(22px,4vw,30px);line-height:1.1;margin-bottom:6px}
+.res.ok{background:var(--ok);border-color:var(--g2)}.res.wa{background:var(--wa);border-color:var(--y)}.res.er{background:var(--er);border-color:var(--r)}
+.big{font:800 clamp(34px,7vw,52px)/1 Archivo,sans-serif}
+.meter{height:12px;background:var(--line);border-radius:6px;overflow:hidden;margin:8px 0}
+.meter i{display:block;height:100%;background:var(--g2)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.t-ok{background:var(--ok);color:var(--g2)}.t-wa{background:var(--wa)}.t-er{background:var(--er);color:var(--r)}.t-mu{background:var(--card);color:var(--mut);border:1px solid var(--line)}
+.log{list-style:none;margin:0;padding:0;font-size:14px}
+.log li{padding:6px 0;border-bottom:1px solid var(--line);display:flex;gap:8px}
+.log li span:first-child{white-space:nowrap;color:var(--mut)}
+.labels{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.lbl{background:#fff;color:#000;border:1.5px dashed #888;border-radius:6px;padding:8px;text-align:center;font-size:12px;line-height:1.3}
+.lbl svg{width:100%;height:auto;max-width:150px}
+.lbl b{font-size:14px;display:block}
+.lbl .k{font:600 11px monospace;word-break:break-all}
+details{border-top:1px solid var(--line);padding:8px 0}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.hide{display:none!important}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.res{transition:background .2s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <h1>Verifikasi pupuk per zak</h1>
+  <p class="sub">Gudang scan zak keluar, afdeling scan zak diterima, selisih langsung terlihat.</p>
+  <nav id="nav"><a href="#do">1. DO &amp; label</a><a href="#gudang">2. Gudang keluar</a><a href="#afdeling">3. Afdeling terima</a><a href="#rekap">4. Rekonsiliasi</a><a href="#setup">Pengaturan</a></nav>
+</header>
+<main>
+<div id="dbbar" class="bar">Memuat…</div>
+
+<section id="v-do">
+  <h2>Buat DO / bon pengeluaran</h2>
+  <form id="fdo" class="box">
+    <div class="grid">
+      <label>No. DO / bon<input id="f-no" required placeholder="mis. BPB/2026/12/001"></label>
+      <label>Tanggal<input id="f-tgl" type="date" required></label>
+      <label>Jenis pupuk<select id="f-jenis"></select></label>
+      <label>Berat per zak (kg)<input id="f-berat" type="number" min="1" value="50" required></label>
+      <label>Jumlah zak<input id="f-qty" type="number" min="1" max="2000" value="20" required></label>
+      <label>Afdeling tujuan<select id="f-afd"></select></label>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="p" type="submit">Buat DO dan label QR</button><span class="note" id="f-msg"></span></div>
+  </form>
+  <h3>Daftar DO</h3>
+  <div id="dolist"></div>
+  <div id="labelbox" class="box hide" style="margin-top:16px">
+    <div class="row" style="justify-content:space-between"><h3 style="margin:0" id="lbl-title">Label</h3>
+      <div class="row"><button class="p" id="lbl-dl">Unduh label untuk dicetak</button><button id="lbl-x">Tutup</button></div></div>
+    <p class="note">Satu label untuk satu zak. Tempel di karung sebelum keluar gudang.</p>
+    <div class="labels" id="labels"></div>
+  </div>
+</section>
+
+<section id="v-scan" class="hide">
+  <h2 id="sc-h"></h2>
+  <div class="box">
+    <div class="grid">
+      <label id="sc-sel-l"></label>
+      <label>Nama petugas<input id="sc-by" placeholder="mis. Budi"></label>
+    </div>
+    <div id="sc-prog" style="margin-top:12px"></div>
+  </div>
+  <div class="scan">
+    <div>
+      <div class="cam" id="cam"><span id="cam-msg">Kamera belum aktif</span></div>
+      <div class="row" style="margin-top:10px">
+        <button class="p" id="cam-on">Nyalakan kamera</button>
+        <button id="photo-b">Foto QR</button>
+        <input id="photo" type="file" accept="image/*" capture="environment" class="hide">
+      </div>
+      <form id="manual" class="row" style="margin-top:10px">
+        <label style="flex:1">Kode QR (alat scanner / ketik)<input id="code" autocomplete="off" placeholder="PPK|ABC123|7"></label>
+        <button type="submit">Proses</button>
+      </form>
+    </div>
+    <div>
+      <div class="res" id="res"><b>Siap scan</b><span class="note">Arahkan kamera ke label QR pada zak.</span></div>
+      <h3>Riwayat scan di perangkat ini</h3>
+      <ul class="log" id="log"></ul>
+    </div>
+  </div>
+</section>
+
+<section id="v-rekap" class="hide">
+  <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Rekonsiliasi gudang vs afdeling</h2><button id="csv">Unduh CSV</button></div>
+  <div class="grid" id="kpi" style="margin:16px 0"></div>
+  <div class="scroll"><table class="stack" id="rtab"></table></div>
+  <div id="rdet" style="margin-top:12px"></div>
+</section>
+<section id="v-setup" class="hide">
+  <h2>Pengaturan koneksi</h2>
+  <form id="fset" class="box">
+    <label>URL Web App Google Apps Script<input id="s-url" required placeholder="https://script.google.com/macros/s/.../exec"></label>
+    <label style="margin-top:10px">Kunci akses (sama dengan KUNCI di skrip)<input id="s-key" placeholder="mis. sawit2026"></label>
+    <div class="row" style="margin-top:14px"><button class="p" type="submit">Simpan dan hubungkan</button><span class="note" id="s-msg"></span></div>
+  </form>
+  <div id="s-share" class="box hide">
+    <h3 style="margin-top:0">Pasang di HP kerani</h3>
+    <p class="note">Kerani cukup scan QR ini dengan kamera HP (atau buka linknya). Pengaturan langsung terisi.</p>
+    <div style="max-width:220px;background:#fff;padding:8px;border-radius:8px" id="s-qr"></div>
+    <div class="row" style="margin-top:10px"><input id="s-link" readonly style="flex:1"><button type="button" id="s-copy">Salin link</button></div>
+  </div>
+</section>
+</main>
+
+<canvas id="cv" class="hide"></canvas>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+{
+const $=s=>document.getElementById(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const JENIS=['Urea','NPK 12-12-17-2','NPK 15-15-6-4','MOP / KCl','Dolomit','RP (Rock Phosphate)','Kieserite','TSP','Borate (HGF-B)','ZA'];
+const AFD=['Afdeling I','Afdeling II','Afdeling III','Afdeling IV','Afdeling V','Afdeling VI','Afdeling VII','Afdeling VIII'];
+const S={b:{},iss:{},rec:{}};
+let mode='do',selDo='',selAfd='',lblId='',unknown=[];
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmt=t=>t?new Date(t).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+$('f-jenis').innerHTML=JENIS.map(j=>`<option>${j}</option>`).join('');
+$('f-afd').innerHTML=AFD.map(j=>`<option>${j}</option>`).join('');
+$('f-tgl').value=today();
+$('sc-by').value=ls('ppk-by')||'';
+$('sc-by').onchange=e=>ls('ppk-by',e.target.value.trim());
+
+/* ---- penyimpanan: Google Sheet via Apps Script, antrian offline ---- */
+const CFGK='ppk-cfg';
+let cfg={};try{cfg=JSON.parse(ls(CFGK)||'{}')}catch(e){}
+{const m=/^#s=([A-Za-z0-9_-]+)$/.exec(location.hash);if(m){try{cfg=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));ls(CFGK,JSON.stringify(cfg));history.replaceState(null,'','#gudang')}catch(e){}}}
+let conf=[],pend=[];try{conf=JSON.parse(ls('ppk-conf')||'[]');pend=JSON.parse(ls('ppk-pend')||'[]')}catch(e){}
+function merge(a,b){for(const k in b){if(b[k]&&typeof b[k]=='object'&&!Array.isArray(b[k])){a[k]=a[k]||{};merge(a[k],b[k])}else a[k]=b[k]}return a}
+const serial=fn=>Promise.resolve().then(fn);
+const eid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function rebuild(){
+  S.b={};S.iss={};S.rec={};const seen=new Set();const M={batches:S.b,issue:S.iss,receipt:S.rec};
+  for(const v of conf.concat(pend)){if(seen.has(v.e))continue;seen.add(v.e);const c=M[v.c];if(!c&&v.a!='del')continue;
+    if(v.a=='put')c[v.id]=JSON.parse(JSON.stringify(v.d));
+    else if(v.a=='patch'){c[v.id]=c[v.id]||{};merge(c[v.id],v.d)}
+    else if(v.a=='del'){delete S.b[v.id];delete S.iss[v.id];delete S.rec[v.id]}}
+  render();
+}
+function savePend(){ls('ppk-pend',JSON.stringify(pend))}
+function stat(t,warn){$('dbbar').textContent=t;$('dbbar').classList.toggle('hide',!t);$('dbbar').style.background=warn?'':'var(--ok)'}
+function push(v){v.e=eid();v.t=v.t||Date.now();v.by=$('sc-by').value.trim();pend.push(v);savePend();rebuild();flush()}
+let flushing=false;
+async function flush(){
+  if(flushing||!pend.length||!cfg.url)return;flushing=true;
+  const batch=pend.slice(0,50);
+  try{
+    const r=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:cfg.key||'',ev:batch})});
+    const j=await r.json();if(!j.ok)throw new Error(j.err||'ditolak');
+    const sent=new Set(batch.map(v=>v.e));pend=pend.filter(v=>!sent.has(v.e));conf=conf.concat(batch);savePend();
+    stat(pend.length?`Mengirim ${pend.length} scan…`:'');
+  }catch(e){stat(`Offline: ${pend.length} scan tersimpan di HP ini dan akan dikirim otomatis saat ada sinyal.`,1)}
+  flushing=false;if(pend.length)setTimeout(flush,15000);
+}
+let pulling=false,pulled=0;
+async function pull(){
+  if(pulling||!cfg.url)return;pulling=true;
+  try{
+    const r=await fetch(cfg.url+(cfg.url.includes('?')?'&':'?')+'key='+encodeURIComponent(cfg.key||'')+'&from='+pulled);
+    const j=await r.json();if(!j.ok)throw new Error(j.err||'ditolak');
+    if(j.from==0){conf=[]}
+    const evs=j.rows.map(r=>{try{return JSON.parse(r)}catch(e){return null}}).filter(Boolean);
+    const have=new Set(conf.map(v=>v.e));if(j.from==0)conf=evs;else for(const v of evs)if(!have.has(v.e))conf.push(v);
+    pulled=j.from+j.rows.length;try{ls('ppk-conf',JSON.stringify(conf))}catch(e){}
+    if(!pend.length)stat('');rebuild();
+  }catch(e){if(!conf.length)stat('Belum bisa mengambil data dari Google Sheet. Cek sinyal atau pengaturan.',1)}
+  pulling=false;
+}
+async function put(col,id,data){if(col=='batches')push({a:'put',c:col,id,d:data});else push({a:'put',c:col,id,d:data})}
+async function upd(col,id,patch){push({a:'patch',c:col,id,d:patch})}
+async function del(id){push({a:'del',c:'batches',id})}
+const dl={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data],{type:filename.endsWith('.csv')?'text/csv':'text/html'}));const a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}};
+/* ---- DO & label ---- */
+const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join('');
+const code=(id,n)=>`PPK|${id}|${n}`;
+$('fdo').onsubmit=e=>{
+  e.preventDefault();
+  const d={no:$('f-no').value.trim(),tgl:$('f-tgl').value,jenis:$('f-jenis').value,berat:+$('f-berat').value,qty:+$('f-qty').value,afd:$('f-afd').value,created:Date.now()};
+  if(!d.no||d.qty<1)return;
+  const id=rid();
+  $('f-msg').textContent='Menyimpan…';
+  serial(async()=>{
+    try{await put('batches',id,d);await put('issue',id,{zak:{}});await put('receipt',id,{zak:{},anom:{}});
+      $('f-msg').textContent='DO tersimpan. Label siap di bawah.';$('f-no').value='';showLabels(id,d);
+    }catch(err){$('f-msg').textContent='Gagal menyimpan: '+(err.message||err.code)}
+  });
+};
+function stats(id){
+  const b=S.b[id],iz=(S.iss[id]||{}).zak||{},rz=(S.rec[id]||{}).zak||{},an=(S.rec[id]||{}).anom||{};
+  const out=[],rec=[],miss=[],notOut=[],noIss=[];
+  for(let n=1;n<=b.qty;n++){const i=iz[n],r=rz[n];if(i)out.push(n);if(r)rec.push(n);if(i&&!r)miss.push(n);if(!i)notOut.push(n);if(r&&!i)noIss.push(n)}
+  return{b,out,rec,miss,notOut,noIss,an:Object.values(an).sort((x,y)=>y.t-x.t)};
+}
+function status(s){
+  if(!s.out.length&&!s.rec.length)return['Belum keluar','t-mu'];
+  if(s.noIss.length||s.an.length)return['Ada anomali','t-er'];
+  if(s.rec.length==s.b.qty)return['Lengkap','t-ok'];
+  if(s.miss.length)return[`Kurang terima ${s.miss.length}`,'t-wa'];
+  return[`Sebagian keluar`,'t-wa'];
+}
+const ids=()=>Object.keys(S.b).sort((a,b)=>(S.b[b].created||0)-(S.b[a].created||0));
+function renderDo(){
+  const L=ids();
+  $('dolist').innerHTML=L.length?`<div class="scroll"><table class="stack"><thead><tr><th>No. DO</th><th>Tanggal</th><th>Pupuk</th><th>Tujuan</th><th class="n">Zak</th><th>Status</th><th></th></tr></thead><tbody>${L.map(id=>{const s=stats(id),b=s.b,[t,c]=status(s);return`<tr><td><b>${esc(b.no)}</b></td><td>${esc(b.tgl)}</td><td>${esc(b.jenis)} · ${esc(b.berat)} kg</td><td>${esc(b.afd)}</td><td class="n">${esc(b.qty)}</td><td><span class="tag ${c}">${t}</span></td><td><div class="row"><button data-l="${id}">Label QR</button><button class="d" data-x="${id}">Hapus</button></div></td></tr>`}).join('')}</tbody></table></div>`:'<p class="note">Belum ada DO. Buat DO pertama di atas.</p>';
+}
+$('dolist').onclick=e=>{
+  const l=e.target.dataset.l,x=e.target.dataset.x;
+  if(l)showLabels(l,S.b[l]);
+  if(x){if(e.target.dataset.c){serial(()=>del(x));if(lblId==x)$('labelbox').classList.add('hide')}else{e.target.dataset.c=1;e.target.textContent='Yakin hapus?'}}
+};
+function qrSvg(t){const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag(4,2)}
+function labelHtml(id,b,n){return`<div class="lbl">${qrSvg(code(id,n))}<b>${esc(b.jenis)} · ${esc(b.berat)} kg</b>Zak ${n} / ${esc(b.qty)} · ${esc(b.afd)}<br>DO ${esc(b.no)} · ${esc(b.tgl)}<div class="k">${esc(code(id,n))}</div></div>`}
+function showLabels(id,b){
+  lblId=id;$('lbl-title').textContent=`Label DO ${b.no} (${b.qty} zak)`;
+  const h=[];for(let n=1;n<=b.qty;n++)h.push(labelHtml(id,b,n));
+  $('labels').innerHTML=h.join('');$('labelbox').classList.remove('hide');$('labelbox').scrollIntoView({behavior:'smooth'});
+  
+}
+$('lbl-x').onclick=()=>$('labelbox').classList.add('hide');
+$('lbl-dl').onclick=async()=>{
+  const b=S.b[lblId];if(!b||!dl)return;
+  const h=[];for(let n=1;n<=b.qty;n++)h.push(labelHtml(lblId,b,n));
+  const doc=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Label ${esc(b.no)}</title><style>body{font-family:Arial,sans-serif;margin:8mm}.g{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm}.lbl{border:1px dashed #999;padding:3mm;text-align:center;font-size:9pt;break-inside:avoid}.lbl svg{width:32mm;height:32mm}.lbl b{display:block;font-size:10pt}.k{font:8pt monospace}</style></head><body onload="print()"><div class="g">${h.join('')}</div></body></html>`;
+  try{await dl.save({filename:`label-${b.no.replace(/[^\w-]+/g,'_')}.html`,data:doc})}catch(e){}
+};
+
+/* ---- scan ---- */
+function renderScanHead(){
+  const g=mode=='gudang';
+  $('sc-h').textContent=g?'Gudang: scan zak keluar':'Afdeling: scan zak diterima';
+  if(g){const L=ids();$('sc-sel-l').innerHTML=`DO yang dikeluarkan<select id="sc-sel"><option value="">Pilih otomatis dari scan pertama</option>${L.map(id=>`<option value="${id}"${id==selDo?' selected':''}>${esc(S.b[id].no)} · ${esc(S.b[id].jenis)} → ${esc(S.b[id].afd)}</option>`).join('')}</select>`}
+  else{$('sc-sel-l').innerHTML=`Afdeling penerima<select id="sc-sel"><option value="">Pilih afdeling</option>${AFD.map(a=>`<option${a==selAfd?' selected':''}>${a}</option>`).join('')}</select>`}
+  $('sc-sel').onchange=e=>{if(g)selDo=e.target.value;else{selAfd=e.target.value;ls('ppk-afd',selAfd)}renderProg()};
+}
+function renderProg(){
+  let h='';
+  if(mode=='gudang'&&S.b[selDo]){const s=stats(selDo);h=`<div class="row" style="justify-content:space-between;align-items:baseline"><span><span class="big">${s.out.length}</span> / ${s.b.qty} zak keluar</span><span class="note">${esc(s.b.jenis)} → ${esc(s.b.afd)}</span></div><div class="meter"><i style="width:${s.out.length/s.b.qty*100}%"></i></div>`}
+  if(mode=='afdeling'&&selAfd){const L=ids().filter(id=>S.b[id].afd==selAfd).map(stats).filter(s=>s.out.length);
+    h=L.length?L.map(s=>`<div style="margin-bottom:8px"><div class="row" style="justify-content:space-between"><span><b>${esc(s.b.no)}</b> · ${esc(s.b.jenis)}</span><span>${s.rec.length} / ${s.out.length} keluar diterima</span></div><div class="meter"><i style="width:${s.out.length?s.rec.length/s.out.length*100:0}%"></i></div></div>`).join(''):'<p class="note">Belum ada zak yang dikeluarkan gudang untuk afdeling ini.</p>'}
+  $('sc-prog').innerHTML=h;
+}
+const LOG=[];
+function show(k,title,detail){
+  $('res').className='res '+k;$('res').innerHTML=`<b>${esc(title)}</b><span>${esc(detail)}</span>`;
+  try{navigator.vibrate&&navigator.vibrate(k=='ok'?80:[200,80,200])}catch(e){}
+  LOG.unshift({t:Date.now(),k,title});LOG.length=Math.min(LOG.length,25);
+  $('log').innerHTML=LOG.map(l=>`<li><span>${fmt(l.t)}</span><span class="tag ${l.k=='ok'?'t-ok':l.k=='wa'?'t-wa':'t-er'}">${l.k=='ok'?'OK':l.k=='wa'?'Cek':'Tolak'}</span><span>${esc(l.title)}</span></li>`).join('');
+}
+const akey=()=>'a'+Date.now()+Math.floor(Math.random()*1e4);
+function handle(raw){
+  const txt=String(raw||'').trim();if(!txt)return;
+  const m=/^PPK\|([A-Z0-9]{6})\|(\d{1,4})$/.exec(txt);
+  if(!m)return show('er','Bukan label pupuk sistem ini',txt.slice(0,60));
+  const id=m[1],n=+m[2],b=S.b[id];
+  if(!b)return show('er','DO tidak ditemukan','Label ini milik DO yang sudah dihapus atau belum termuat.');
+  if(n<1||n>b.qty)return show('er','Nomor zak tidak valid',`Zak ${n} di luar 1 sampai ${b.qty}`);
+  const by=$('sc-by').value.trim(),t=Date.now(),iz=(S.iss[id]||{}).zak||{},rz=(S.rec[id]||{}).zak||{};
+  if(mode=='gudang'){
+    if(!selDo){selDo=id;renderScanHead()}
+    if(id!=selDo)return show('er','Zak dari DO lain',`Zak ini milik DO ${b.no} (${b.afd}), bukan DO yang sedang dikeluarkan.`);
+    if(iz[n])return show('wa','Sudah discan sebelumnya',`Zak ${n} sudah tercatat keluar ${fmt(iz[n].t)}. Tidak dihitung dua kali.`);
+    serial(()=>upd('issue',id,{zak:{[n]:{t,by}}})).catch(e=>show('er','Gagal menyimpan',e.message||e.code));
+    return show('ok',`Zak ${n} / ${b.qty} keluar`,`${b.jenis} ${b.berat} kg → ${b.afd}`);
+  }
+  if(!selAfd)return show('er','Pilih afdeling dulu','Pilih afdeling penerima di atas, lalu scan ulang.');
+  if(rz[n])return show('wa','Sudah diterima sebelumnya',`Zak ${n} DO ${b.no} sudah diterima ${fmt(rz[n].t)}.`);
+  if(b.afd!=selAfd){
+    serial(()=>upd('receipt',id,{anom:{[akey()]:{t,by,n,jenis:'Salah tujuan',ket:`Discan di ${selAfd}, tujuan ${b.afd}`}}}));
+    return show('er','Salah afdeling tujuan',`Zak ${n} DO ${b.no} seharusnya ke ${b.afd}. Tidak diterima, dicatat sebagai anomali.`);
+  }
+  if(!iz[n]){
+    serial(()=>upd('receipt',id,{zak:{[n]:{t,by}},anom:{[akey()]:{t,by,n,jenis:'Tidak discan gudang',ket:'Diterima di afdeling tanpa catatan keluar gudang'}}}));
+    return show('wa',`Zak ${n} diterima, tapi belum discan gudang`,'Dicatat sebagai anomali. Konfirmasi ke kerani gudang.');
+  }
+  serial(()=>upd('receipt',id,{zak:{[n]:{t,by}}})).catch(e=>show('er','Gagal menyimpan',e.message||e.code));
+  show('ok',`Zak ${n} / ${b.qty} diterima`,`${b.jenis} ${b.berat} kg · DO ${b.no}`);
+}
+$('manual').onsubmit=e=>{e.preventDefault();handle($('code').value);$('code').value='';$('code').focus()};
+
+/* kamera langsung, cadangan foto */
+let stream=null,lastCode='',lastAt=0;
+const cv=$('cv'),cx=cv.getContext('2d',{willReadFrequently:true});
+function decode(src,w,h){
+  const k=Math.min(1,1000/Math.max(w,h));cv.width=Math.round(w*k);cv.height=Math.round(h*k);
+  cx.drawImage(src,0,0,cv.width,cv.height);const im=cx.getImageData(0,0,cv.width,cv.height);
+  const r=window.jsQR&&jsQR(im.data,im.width,im.height,{inversionAttempts:'dontInvert'});return r&&r.data;
+}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('cam').innerHTML='<span id="cam-msg">Kamera mati</span>';$('cam-on').textContent='Nyalakan kamera'}
+$('cam-on').onclick=async()=>{
+  if(stream)return stopCam();
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    const v=document.createElement('video');v.playsInline=true;v.muted=true;v.srcObject=stream;
+    $('cam').innerHTML='';$('cam').append(v);const a=document.createElement('div');a.className='aim';$('cam').append(a);
+    await v.play();$('cam-on').textContent='Matikan kamera';
+    const tick=()=>{if(!stream)return;if(v.readyState>=2){const c=decode(v,v.videoWidth,v.videoHeight);if(c&&(c!=lastCode||Date.now()-lastAt>3000)){lastCode=c;lastAt=Date.now();handle(c)}}setTimeout(tick,250)};tick();
+  }catch(e){stream=null;$('cam').innerHTML='<span style="padding:16px">Kamera tidak bisa dibuka. Izinkan akses kamera di browser, atau tekan <b>Foto QR</b> untuk memotret label.</span>'}
+};
+$('photo-b').onclick=()=>$('photo').click();
+$('photo').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),img=new Image();
+  img.onload=()=>{let c=decode(img,img.naturalWidth,img.naturalHeight);URL.revokeObjectURL(u);c?handle(c):show('er','QR tidak terbaca','Foto ulang lebih dekat dan tidak buram.');e.target.value=''};
+  img.src=u;
+};
+
+/* ---- rekap ---- */
+function renderRekap(){
+  const L=ids().map(id=>({id,...stats(id)}));
+  const tot=k=>L.reduce((a,s)=>a+s[k].length,0);
+  const qty=L.reduce((a,s)=>a+s.b.qty,0),an=L.reduce((a,s)=>a+s.an.length,0);
+  $('kpi').innerHTML=[['Zak dalam DO',qty],['Keluar gudang',tot('out')],['Diterima afdeling',tot('rec')],['Keluar belum diterima',tot('miss')],['Anomali',an]].map(([k,v],i)=>`<div class="box" style="margin:0"><div class="note">${k}</div><div class="big" style="${i>=3&&v?'color:var(--r)':''}">${v}</div></div>`).join('');
+  $('rtab').innerHTML=`<thead><tr><th>No. DO</th><th>Pupuk</th><th>Tujuan</th><th class="n">DO</th><th class="n">Keluar</th><th class="n">Diterima</th><th class="n">Selisih</th><th class="n">Kg selisih</th><th>Status</th></tr></thead><tbody>${L.map(s=>{const[t,c]=status(s);return`<tr><td><b>${esc(s.b.no)}</b><br><span class="note">${esc(s.b.tgl)}</span></td><td>${esc(s.b.jenis)}</td><td>${esc(s.b.afd)}</td><td class="n">${s.b.qty}</td><td class="n">${s.out.length}</td><td class="n">${s.rec.length}</td><td class="n">${s.miss.length}</td><td class="n">${(s.miss.length*s.b.berat).toLocaleString('id-ID')}</td><td><span class="tag ${c}">${t}</span></td></tr>`}).join('')||'<tr><td colspan="9" class="note">Belum ada data.</td></tr>'}</tbody>`;
+  const rng=a=>a.length?a.join(', '):'tidak ada';
+  $('rdet').innerHTML=L.filter(s=>s.out.length||s.an.length).map(s=>`<details><summary>DO ${esc(s.b.no)} · rincian zak</summary><p><b>Keluar, belum diterima:</b> ${rng(s.miss)}</p><p><b>Belum keluar gudang:</b> ${rng(s.notOut)}</p>${s.an.length?`<p><b>Anomali:</b></p><ul>${s.an.map(a=>`<li>${fmt(a.t)} · zak ${esc(a.n)} · ${esc(a.jenis)}: ${esc(a.ket)}${a.by?' ('+esc(a.by)+')':''}</li>`).join('')}</ul>`:''}</details>`).join('');
+  
+}
+$('csv').onclick=async()=>{
+  const rows=[['No DO','Tanggal','Jenis','Berat kg','Afdeling','Zak','Keluar gudang','Petugas gudang','Diterima afdeling','Petugas afdeling','Status']];
+  for(const id of ids()){const b=S.b[id],iz=(S.iss[id]||{}).zak||{},rz=(S.rec[id]||{}).zak||{};
+    for(let n=1;n<=b.qty;n++){const i=iz[n],r=rz[n];rows.push([b.no,b.tgl,b.jenis,b.berat,b.afd,n,i?fmt(i.t):'',i?.by||'',r?fmt(r.t):'',r?.by||'',i&&r?'OK':i?'Belum diterima':r?'Tidak discan gudang':'Belum keluar'])}}
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\r\n');
+  try{await dl.save({filename:`rekon-pupuk-${today()}.csv`,data:'﻿'+csv})}catch(e){}
+};
+
+/* ---- routing ---- */
+function render(){
+  if(mode=='setup')renderSetup();else if(mode=='do')renderDo();
+  else if(mode=='rekap')renderRekap();
+  else{if(mode=='gudang'&&!document.activeElement?.matches('#sc-sel'))renderScanHead();renderProg()}
+}
+function route(){
+  const h=(location.hash||'#do').slice(1);mode=['do','gudang','afdeling','rekap','setup'].includes(h)?h:'do';$('v-setup').classList.toggle('hide',mode!='setup');
+  for(const a of $('nav').children)a.classList.toggle('on',a.getAttribute('href')=='#'+mode);
+  $('v-do').classList.toggle('hide',mode!='do');$('v-rekap').classList.toggle('hide',mode!='rekap');
+  $('v-scan').classList.toggle('hide',!(mode=='gudang'||mode=='afdeling'));
+  if(mode!='gudang'&&mode!='afdeling')stopCam();
+  else{$('res').className='res';$('res').innerHTML='<b>Siap scan</b><span class="note">Arahkan kamera ke label QR pada zak.</span>';renderScanHead()}
+  render();
+}
+selAfd=ls('ppk-afd')||'';
+addEventListener('hashchange',route);route();
+/* ---- pengaturan ---- */
+function renderSetup(){
+  $('s-url').value=cfg.url||'';$('s-key').value=cfg.key||'';
+  if(cfg.url){const s=btoa(unescape(encodeURIComponent(JSON.stringify(cfg)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    const link=location.origin+location.pathname+'#s='+s;$('s-link').value=link;$('s-qr').innerHTML=qrSvg(link);$('s-share').classList.remove('hide')}
+  else $('s-share').classList.add('hide');
+}
+$('fset').onsubmit=e=>{e.preventDefault();cfg={url:$('s-url').value.trim(),key:$('s-key').value.trim()};ls(CFGK,JSON.stringify(cfg));conf=[];pulled=0;renderSetup();$('s-msg').textContent='Tersimpan. Mengambil data…';pull().then(()=>$('s-msg').textContent=conf.length?`Terhubung. ${conf.length} catatan dimuat.`:'Terhubung (belum ada data).');startSync()};
+$('s-copy').onclick=async()=>{try{await navigator.clipboard.writeText($('s-link').value);$('s-copy').textContent='Tersalin'}catch(e){$('s-link').select()}};
+let syncing=false;
+function startSync(){if(syncing)return;syncing=true;pull();flush();setInterval(pull,10000);addEventListener('online',()=>{flush();pull()});addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
+rebuild();
+if(!cfg.url){stat('Aplikasi belum terhubung ke Google Sheet. Buka menu Pengaturan.',1);if(!location.hash)location.hash='#setup'}
+else startSync();
+}
+</script>
+</body>
+</html>
