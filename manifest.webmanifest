@@ -1,0 +1,16 @@
+{
+  "name": "Pupuk Q · Kontrol Administrasi Pupuk",
+  "short_name": "Pupuk Q",
+  "description": "Monitoring pengeluaran pupuk per zak dengan QR, gudang ke afdeling.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f8f3",
+  "theme_color": "#17402a",
+  "lang": "id",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}

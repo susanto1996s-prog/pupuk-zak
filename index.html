@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pupuk Q · Kontrol Administrasi Pupuk</title>
 <link rel="icon" type="image/png" href="logo.png">
-<link rel="apple-touch-icon" href="logo.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17402a">
 <link rel="preconnect" href="https://fonts.gstatic.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -118,7 +120,7 @@ header:has(#nav.hide) .brand{flex-direction:column;text-align:center;padding-top
 <header>
   <div class="brand"><img src="logo-full.jpg" alt="Logo PupukQ, Monitoring Pengeluaran Pupuk" width="260" height="284"><div>
   <h1 class="vh">Pupuk Q</h1>
-  <div class="who"><p class="sub">Kontrol Administrasi Pupuk</p><a href="#akun" id="who" class="hide"></a></div>
+  <div class="who"><p class="sub">Kontrol Administrasi Pupuk</p><button type="button" id="inst" class="hide" style="background:#ffd34d;color:#14231a;border:0;min-height:40px;padding:6px 14px">Pasang aplikasi</button><a href="#akun" id="who" class="hide"></a></div>
   </div></div>
   <nav id="nav"><a href="#do">1. DO &amp; label</a><a href="#gudang">2. Gudang keluar</a><a href="#afdeling">3. Afdeling terima</a><a href="#rekap">4. Rekonsiliasi</a><a href="#users">Pengguna</a><a href="#setup">Pengaturan</a><a href="#akun">Akun</a></nav>
 </header>
@@ -255,8 +257,8 @@ header:has(#nav.hide) .brand{flex-direction:column;text-align:center;padding-top
 </main>
 
 <canvas id="cv" class="hide"></canvas>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" crossorigin="anonymous"></script>
 <script>
 {
 const $=s=>document.getElementById(s);
@@ -318,7 +320,7 @@ async function pull(){
     const have=new Set(conf.map(v=>v.e));if(j.from==0)conf=evs;else for(const v of evs)if(!have.has(v.e))conf.push(v);
     pulled=j.from+j.rows.length;try{ls('ppk-conf',JSON.stringify(conf))}catch(e){}
     if(!pend.length)stat('');rebuild();
-  }catch(e){if(!conf.length)stat('Belum bisa mengambil data dari Google Sheet. Cek sinyal atau pengaturan.',1)}
+  }catch(e){stat(conf.length?'Mode offline: menampilkan data terakhir di HP ini. Scan tetap bisa dilakukan dan dikirim otomatis saat ada sinyal.':'Belum bisa mengambil data dari Google Sheet. Cek sinyal atau pengaturan.',1)}
   pulling=false;
 }
 async function put(col,id,data){if(col=='batches')push({a:'put',c:col,id,d:data});else push({a:'put',c:col,id,d:data})}
@@ -508,7 +510,9 @@ $('b-ttab').onclick=e=>{const tr=e.target.closest('tr.day');if(!tr)return;const 
 /* ---- laporan Excel & PDF ---- */
 const LIB={xlsx:'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',jspdf:'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',at:'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js'};
 const libP={};
-const loadLib=k=>libP[k]??=new Promise((ok,no)=>{const e=document.createElement('script');e.src=LIB[k];e.onload=ok;e.onerror=()=>{delete libP[k];no(new Error('Gagal memuat modul laporan. Periksa koneksi internet.'))};document.head.append(e)});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+{let ip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('inst').classList.remove('hide')});$('inst').onclick=async()=>{if(!ip)return;ip.prompt();await ip.userChoice;ip=null;$('inst').classList.add('hide')};addEventListener('appinstalled',()=>$('inst').classList.add('hide'))}
+const loadLib=k=>libP[k]??=new Promise((ok,no)=>{const e=document.createElement('script');e.src=LIB[k];e.crossOrigin='anonymous';e.onload=ok;e.onerror=()=>{delete libP[k];no(new Error('Gagal memuat modul laporan. Periksa koneksi internet.'))};document.head.append(e)});
 function saveBlob(name,blob){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000)}
 const stTxt=s=>status(s)[0];
 function repDo(){
