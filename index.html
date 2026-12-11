@@ -143,7 +143,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 <section id="v-rekap" class="hide">
   <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Rekonsiliasi gudang vs afdeling</h2><div class="seg" role="tablist"><button type="button" id="rm-do" class="on">Per DO</button><button type="button" id="rm-bln">Per bulan</button></div></div>
   <div id="r-do">
-  <div class="row" style="justify-content:flex-end;margin-top:12px"><button id="csv">Unduh CSV</button></div>
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button id="x-do">Unduh Excel</button><button id="p-do">Unduh PDF</button></div>
   <div class="grid" id="kpi" style="margin:16px 0"></div>
   <div class="scroll"><table class="stack" id="rtab"></table></div>
   <div id="rdet" style="margin-top:12px"></div>
@@ -155,7 +155,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
     <label>Afdeling<select id="b-afd"></select></label>
   </div>
   <p class="note" style="margin:0 0 12px">Dikelompokkan menurut tanggal DO. Klik tanggal untuk melihat rincian DO-nya.</p>
-  <div class="row" style="justify-content:flex-end"><button id="csv-bln">Unduh CSV bulan ini</button></div>
+  <div class="row" style="justify-content:flex-end"><button id="x-bln">Unduh Excel</button><button id="p-bln">Unduh PDF</button></div>
   <div class="grid" id="b-kpi" style="margin:16px 0"></div>
   <h3>Ringkasan per jenis pupuk</h3>
   <div class="scroll"><table class="stack" id="b-jtab"></table></div>
@@ -467,19 +467,76 @@ function renderBulan(){
 }
 for(const k of['b-bln','b-jenis','b-afd'])$(k).onchange=()=>renderBulan();
 $('b-ttab').onclick=e=>{const tr=e.target.closest('tr.day');if(!tr)return;const d=tr.dataset.d;openDays.has(d)?openDays.delete(d):openDays.add(d);renderBulan()};
-$('csv-bln').onclick=async()=>{
-  const rows=[['Tanggal DO','No DO','Jenis','Afdeling','Berat kg','Zak DO','Keluar gudang','Diterima afdeling','Selisih zak','Belum keluar','Kg DO','Kg diterima','Kg selisih','Anomali','Zak belum diterima']];
-  for(const s of blnData().sort((x,y)=>x.b.tgl<y.b.tgl?-1:x.b.tgl>y.b.tgl?1:0)){const w=+s.b.berat||0;rows.push([s.b.tgl,s.b.no,s.b.jenis,s.b.afd,w,s.b.qty,s.out.length,s.rec.length,s.miss.length,s.notOut.length,s.b.qty*w,s.rec.length*w,s.miss.length*w,s.an.length,s.miss.join(' ')])}
-  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\r\n');
-  try{await dl.save({filename:`rekon-bulanan-${$('b-bln').value}.csv`,data:'\ufeff'+csv})}catch(e){}
-};
-$('csv').onclick=async()=>{
-  const rows=[['No DO','Tanggal','Jenis','Berat kg','Afdeling','Zak','Keluar gudang','Petugas gudang','Diterima afdeling','Petugas afdeling','Status']];
-  for(const id of ids()){const b=S.b[id],iz=(S.iss[id]||{}).zak||{},rz=(S.rec[id]||{}).zak||{};
-    for(let n=1;n<=b.qty;n++){const i=iz[n],r=rz[n];rows.push([b.no,b.tgl,b.jenis,b.berat,b.afd,n,i?fmt(i.t):'',i?.by||'',r?fmt(r.t):'',r?.by||'',i&&r?'OK':i?'Belum diterima':r?'Tidak discan gudang':'Belum keluar'])}}
-  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\r\n');
-  try{await dl.save({filename:`rekon-pupuk-${today()}.csv`,data:'﻿'+csv})}catch(e){}
-};
+/* ---- laporan Excel & PDF ---- */
+const LIB={xlsx:'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',jspdf:'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',at:'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js'};
+const libP={};
+const loadLib=k=>libP[k]??=new Promise((ok,no)=>{const e=document.createElement('script');e.src=LIB[k];e.onload=ok;e.onerror=()=>{delete libP[k];no(new Error('Gagal memuat modul laporan. Periksa koneksi internet.'))};document.head.append(e)});
+function saveBlob(name,blob){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000)}
+const stTxt=s=>status(s)[0];
+function repDo(){
+  const L=ids().map(id=>({id,...stats(id)}));const T=agg(L);
+  const rekap=L.map(s=>[s.b.no,s.b.tgl,s.b.jenis,s.b.afd,+s.b.berat||0,s.b.qty,s.out.length,s.rec.length,s.miss.length,s.miss.length*(+s.b.berat||0),stTxt(s),s.miss.join(', ')]);
+  const det=[];for(const s of L){const iz=(S.iss[s.id]||{}).zak||{},rz=(S.rec[s.id]||{}).zak||{};
+    for(let n=1;n<=s.b.qty;n++){const i=iz[n],r=rz[n];det.push([s.b.no,s.b.tgl,s.b.jenis,s.b.afd,n,i?fmt(i.t):'',i?.by||'',r?fmt(r.t):'',r?.by||'',i&&r?'OK':i?'Belum diterima':r?'Tidak discan gudang':'Belum keluar'])}}
+  const an=[];for(const s of L)for(const a of s.an)an.push([s.b.no,fmt(a.t),a.n,a.jenis||'',a.ket||'',a.by||'']);
+  return{file:`laporan-rekon-per-DO-${today()}`,title:'Laporan Rekonsiliasi Pupuk per DO',period:'Semua DO s.d. '+today(),
+    kpi:[['DO',T.doc],['Zak DO',T.qty],['Keluar gudang',T.out],['Diterima afdeling',T.rec],['Keluar belum diterima',T.miss],['Kg selisih',kg(T.km)],['Anomali',T.an]],
+    tables:[{name:'Rekap per DO',head:['No DO','Tanggal','Jenis','Afdeling','Kg/zak','Zak DO','Keluar','Diterima','Selisih','Kg selisih','Status','Zak belum diterima'],rows:rekap,foot:['TOTAL','','','','',T.qty,T.out,T.rec,T.miss,T.km,'',''],num:[4,5,6,7,8,9]},
+      {name:'Anomali',head:['No DO','Waktu','Zak','Jenis','Keterangan','Petugas'],rows:an,skipEmpty:true},
+      {name:'Detail zak',head:['No DO','Tanggal','Jenis','Afdeling','Zak','Keluar gudang','Petugas gudang','Diterima afdeling','Petugas afdeling','Status'],rows:det,noPdf:true,num:[4]}]};
+}
+function repBln(){
+  const m=$('b-bln').value,j=$('b-jenis').value,a=$('b-afd').value,L=blnData(),T=agg(L);
+  const byJ={};for(const s of L)(byJ[s.b.jenis]??=[]).push(s);
+  const jr=Object.keys(byJ).sort().map(k=>{const r=agg(byJ[k]);return[k,r.doc,r.qty,r.out,r.rec,r.miss,r.kq,r.kr,r.km]});
+  const byD={};for(const s of L)(byD[s.b.tgl]??=[]).push(s);const days=Object.keys(byD).sort();
+  const dr=days.map(d=>{const r=agg(byD[d]);return[d,r.doc,r.qty,r.out,r.rec,r.miss,r.nout,r.kq,r.kr,r.km,r.an]});
+  const dd=[];for(const d of days)for(const s of byD[d]){const w=+s.b.berat||0;dd.push([d,s.b.no,s.b.jenis,s.b.afd,w,s.b.qty,s.out.length,s.rec.length,s.miss.length,s.notOut.length,s.miss.length*w,stTxt(s),s.miss.join(', ')])}
+  const filt=[j||'Semua jenis',a||'Semua afdeling'].join(' · ');
+  return{file:`laporan-rekon-${m}${j?'-'+j.replace(/[^\w]+/g,'_'):''}${a?'-'+a.replace(/[^\w]+/g,'_'):''}`,title:'Laporan Rekonsiliasi Pupuk Bulanan',period:blnName(m)+' · '+filt,
+    kpi:[['DO',T.doc],['Zak DO',T.qty],['Keluar gudang',T.out],['Diterima afdeling',T.rec],['Keluar belum diterima',T.miss],['Kg selisih',kg(T.km)],['Anomali',T.an]],
+    tables:[{name:'Ringkasan per jenis',head:['Jenis pupuk','DO','Zak DO','Keluar','Diterima','Selisih','Kg DO','Kg diterima','Kg selisih'],rows:jr,foot:['TOTAL',T.doc,T.qty,T.out,T.rec,T.miss,T.kq,T.kr,T.km],num:[1,2,3,4,5,6,7,8]},
+      {name:'Per tanggal',head:['Tanggal DO','DO','Zak DO','Keluar','Diterima','Selisih','Belum keluar','Kg DO','Kg diterima','Kg selisih','Anomali'],rows:dr,foot:['TOTAL',T.doc,T.qty,T.out,T.rec,T.miss,T.nout,T.kq,T.kr,T.km,T.an],num:[1,2,3,4,5,6,7,8,9,10]},
+      {name:'Detail DO per tanggal',head:['Tanggal DO','No DO','Jenis','Afdeling','Kg/zak','Zak DO','Keluar','Diterima','Selisih','Belum keluar','Kg selisih','Status','Zak belum diterima'],rows:dd,num:[4,5,6,7,8,9,10]}]};
+}
+const printedBy=()=>`Dicetak ${new Date().toLocaleString('id-ID',{day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})}${sess.user?' oleh '+sess.user.nama:''}`;
+async function toExcel(R,btn){
+  const o=btn.textContent;btn.disabled=true;btn.textContent='Menyiapkan…';
+  try{await loadLib('xlsx');const X=window.XLSX,wb=X.utils.book_new();
+    const sum=[[R.title],[R.period],[printedBy()],[],['Ringkasan','Nilai'],...R.kpi.map(([k,v])=>[k,typeof v=='string'?+v.replace(/\./g,'').replace(',','.'):v])];
+    const ws0=X.utils.aoa_to_sheet(sum);ws0['!cols']=[{wch:28},{wch:14}];X.utils.book_append_sheet(wb,ws0,'Ringkasan');
+    for(const t of R.tables){if(t.skipEmpty&&!t.rows.length)continue;
+      const aoa=[t.head,...t.rows];if(t.foot)aoa.push(t.foot);const ws=X.utils.aoa_to_sheet(aoa);
+      ws['!cols']=t.head.map((h,i)=>({wch:Math.min(40,Math.max(h.length,...aoa.map(r=>String(r[i]??'').length))+2)}));
+      ws['!autofilter']={ref:X.utils.encode_range({s:{c:0,r:0},e:{c:t.head.length-1,r:t.rows.length}})};
+      X.utils.book_append_sheet(wb,ws,t.name.slice(0,31))}
+    const out=X.write(wb,{bookType:'xlsx',type:'array'});saveBlob(R.file+'.xlsx',new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  }catch(e){alertBar(e.message)}finally{btn.disabled=false;btn.textContent=o}
+}
+async function toPdf(R,btn){
+  const o=btn.textContent;btn.disabled=true;btn.textContent='Menyiapkan…';
+  try{await loadLib('jspdf');await loadLib('at');const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+    const W=doc.internal.pageSize.getWidth();
+    doc.setFillColor(23,64,42);doc.rect(0,0,W,22,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text(R.title,12,10);
+    doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(R.period,12,17);doc.text(printedBy(),W-12,17,{align:'right'});
+    doc.setTextColor(20);let y=30;const bw=(W-24-6*3)/7;
+    R.kpi.forEach(([k,v],i)=>{const x=12+i*(bw+3);doc.setDrawColor(217,224,218);doc.setFillColor(243,246,242);doc.roundedRect(x,y,bw,16,2,2,'FD');doc.setFontSize(8);doc.setTextColor(91,107,97);doc.text(k,x+3,y+5);doc.setFontSize(14);doc.setFont('helvetica','bold');if(i>=4&&v&&v!='0')doc.setTextColor(198,42,28);else doc.setTextColor(20,32,26);doc.text(String(v),x+3,y+13);doc.setFont('helvetica','normal')});
+    y+=24;
+    for(const t of R.tables){if(t.noPdf||(t.skipEmpty&&!t.rows.length))continue;
+      if(y>170){doc.addPage();y=16}
+      doc.setFontSize(11);doc.setFont('helvetica','bold');doc.setTextColor(20);doc.text(t.name,12,y);doc.setFont('helvetica','normal');
+      const f=v=>typeof v=='number'?v.toLocaleString('id-ID'):String(v??'');
+      const cs={};for(const i of t.num||[])cs[i]={halign:'right'};
+      doc.autoTable({startY:y+2,head:[t.head],body:t.rows.length?t.rows.map(r=>r.map(f)):[[{content:'Tidak ada data.',colSpan:t.head.length}]],foot:t.foot&&t.rows.length?[t.foot.map(f)]:undefined,
+        margin:{left:12,right:12},styles:{fontSize:8,cellPadding:1.6,lineColor:[217,224,218],lineWidth:.1},headStyles:{fillColor:[31,107,63],textColor:255},footStyles:{fillColor:[227,244,232],textColor:20,fontStyle:'bold'},alternateRowStyles:{fillColor:[247,249,247]},columnStyles:cs,showFoot:'lastPage',didParseCell:d=>{if((t.num||[]).includes(d.column.index)&&d.cell.colSpan==1)d.cell.styles.halign='right'}});
+      y=doc.lastAutoTable.finalY+10}
+    const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(120);doc.text(`Halaman ${i} dari ${n}`,W-12,doc.internal.pageSize.getHeight()-6,{align:'right'});doc.text('Verifikasi pupuk per zak',12,doc.internal.pageSize.getHeight()-6)}
+    saveBlob(R.file+'.pdf',doc.output('blob'));
+  }catch(e){alertBar(e.message)}finally{btn.disabled=false;btn.textContent=o}
+}
+function alertBar(t){stat(t,true)}
+$('x-do').onclick=e=>toExcel(repDo(),e.currentTarget);$('p-do').onclick=e=>toPdf(repDo(),e.currentTarget);
+$('x-bln').onclick=e=>toExcel(repBln(),e.currentTarget);$('p-bln').onclick=e=>toPdf(repBln(),e.currentTarget);
 
 /* ---- routing ---- */
 function render(){
