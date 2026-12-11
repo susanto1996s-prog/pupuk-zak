@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Verifikasi pupuk per zak</title>
+<title>Pupuk Q · Kontrol Administrasi Pupuk</title>
 <link rel="preconnect" href="https://fonts.gstatic.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Narrow:wght@600&display=swap" rel="stylesheet">
 <style>
@@ -80,8 +80,8 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 </head>
 <body>
 <header>
-  <h1>Verifikasi pupuk per zak</h1>
-  <div class="who"><p class="sub">Gudang scan zak keluar, afdeling scan zak diterima, selisih langsung terlihat.</p><a href="#akun" id="who" class="hide"></a></div>
+  <h1>Pupuk Q</h1>
+  <div class="who"><p class="sub">Kontrol Administrasi Pupuk</p><a href="#akun" id="who" class="hide"></a></div>
   <nav id="nav"><a href="#do">1. DO &amp; label</a><a href="#gudang">2. Gudang keluar</a><a href="#afdeling">3. Afdeling terima</a><a href="#rekap">4. Rekonsiliasi</a><a href="#users">Pengguna</a><a href="#setup">Pengaturan</a><a href="#akun">Akun</a></nav>
 </header>
 <main>
@@ -530,7 +530,7 @@ async function toPdf(R,btn){
       doc.autoTable({startY:y+2,head:[t.head],body:t.rows.length?t.rows.map(r=>r.map(f)):[[{content:'Tidak ada data.',colSpan:t.head.length}]],foot:t.foot&&t.rows.length?[t.foot.map(f)]:undefined,
         margin:{left:12,right:12},styles:{fontSize:8,cellPadding:1.6,lineColor:[217,224,218],lineWidth:.1},headStyles:{fillColor:[31,107,63],textColor:255},footStyles:{fillColor:[227,244,232],textColor:20,fontStyle:'bold'},alternateRowStyles:{fillColor:[247,249,247]},columnStyles:cs,showFoot:'lastPage',didParseCell:d=>{if((t.num||[]).includes(d.column.index)&&d.cell.colSpan==1)d.cell.styles.halign='right'}});
       y=doc.lastAutoTable.finalY+10}
-    const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(120);doc.text(`Halaman ${i} dari ${n}`,W-12,doc.internal.pageSize.getHeight()-6,{align:'right'});doc.text('Verifikasi pupuk per zak',12,doc.internal.pageSize.getHeight()-6)}
+    const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(120);doc.text(`Halaman ${i} dari ${n}`,W-12,doc.internal.pageSize.getHeight()-6,{align:'right'});doc.text('Pupuk Q · Kontrol Administrasi Pupuk',12,doc.internal.pageSize.getHeight()-6)}
     saveBlob(R.file+'.pdf',doc.output('blob'));
   }catch(e){alertBar(e.message)}finally{btn.disabled=false;btn.textContent=o}
 }
