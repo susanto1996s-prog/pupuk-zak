@@ -65,6 +65,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 details{border-top:1px solid var(--line);padding:8px 0}
 summary{cursor:pointer;font-weight:600;min-height:32px}
 .hide{display:none!important}
+.who{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.who a{color:#fff;font-size:14px}
+.login{max-width:380px;margin:8vh auto}
+.err{color:var(--r);font-size:14px;min-height:20px}
 .scroll{overflow-x:auto}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:no-preference){.res{transition:background .2s}}
@@ -74,8 +78,8 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 <body>
 <header>
   <h1>Verifikasi pupuk per zak</h1>
-  <p class="sub">Gudang scan zak keluar, afdeling scan zak diterima, selisih langsung terlihat.</p>
-  <nav id="nav"><a href="#do">1. DO &amp; label</a><a href="#gudang">2. Gudang keluar</a><a href="#afdeling">3. Afdeling terima</a><a href="#rekap">4. Rekonsiliasi</a><a href="#setup">Pengaturan</a></nav>
+  <div class="who"><p class="sub">Gudang scan zak keluar, afdeling scan zak diterima, selisih langsung terlihat.</p><a href="#akun" id="who" class="hide"></a></div>
+  <nav id="nav"><a href="#do">1. DO &amp; label</a><a href="#gudang">2. Gudang keluar</a><a href="#afdeling">3. Afdeling terima</a><a href="#rekap">4. Rekonsiliasi</a><a href="#users">Pengguna</a><a href="#setup">Pengaturan</a><a href="#akun">Akun</a></nav>
 </header>
 <main>
 <div id="dbbar" class="bar">Memuat…</div>
@@ -108,7 +112,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
   <div class="box">
     <div class="grid">
       <label id="sc-sel-l"></label>
-      <label>Nama petugas<input id="sc-by" placeholder="mis. Budi"></label>
+      <label>Petugas<input id="sc-by" readonly></label>
     </div>
     <div id="sc-prog" style="margin-top:12px"></div>
   </div>
@@ -143,15 +147,52 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
   <h2>Pengaturan koneksi</h2>
   <form id="fset" class="box">
     <label>URL Web App Google Apps Script<input id="s-url" required placeholder="https://script.google.com/macros/s/.../exec"></label>
-    <label style="margin-top:10px">Kunci akses (sama dengan KUNCI di skrip)<input id="s-key" placeholder="mis. sawit2026"></label>
     <div class="row" style="margin-top:14px"><button class="p" type="submit">Simpan dan hubungkan</button><span class="note" id="s-msg"></span></div>
   </form>
   <div id="s-share" class="box hide">
     <h3 style="margin-top:0">Pasang di HP kerani</h3>
-    <p class="note">Kerani cukup scan QR ini dengan kamera HP (atau buka linknya). Pengaturan langsung terisi.</p>
+    <p class="note">Kerani cukup scan QR ini dengan kamera HP (atau buka linknya), lalu login dengan username dan PIN masing-masing.</p>
     <div style="max-width:220px;background:#fff;padding:8px;border-radius:8px" id="s-qr"></div>
     <div class="row" style="margin-top:10px"><input id="s-link" readonly style="flex:1"><button type="button" id="s-copy">Salin link</button></div>
   </div>
+</section>
+<section id="v-login" class="hide">
+  <form id="flogin" class="box login">
+    <h2>Masuk</h2>
+    <label>Username<input id="l-u" autocomplete="username" autocapitalize="none" required></label>
+    <label style="margin-top:10px">PIN<input id="l-p" type="password" inputmode="numeric" autocomplete="current-password" required></label>
+    <div class="err" id="l-err"></div>
+    <button class="p" type="submit" style="width:100%">Masuk</button>
+    <p class="note" style="margin-bottom:0">Lupa PIN? Minta admin kebun untuk mengatur ulang.</p>
+  </form>
+</section>
+<section id="v-users" class="hide">
+  <h2>Pengguna</h2>
+  <form id="fuser" class="box">
+    <div class="grid">
+      <label>Username<input id="u-un" required autocapitalize="none" placeholder="mis. budi.gudang"></label>
+      <label>Nama lengkap<input id="u-nama" required></label>
+      <label>Peran<select id="u-peran"><option value="gudang">Kerani gudang</option><option value="afdeling">Kerani afdeling</option><option value="admin">Admin</option></select></label>
+      <label id="u-afd-l">Afdeling<select id="u-afd"></select></label>
+      <label>PIN baru (4-8 angka)<input id="u-pin" inputmode="numeric" placeholder="kosongkan jika tidak diubah"></label>
+      <label>Status<select id="u-aktif"><option value="1">Aktif</option><option value="0">Nonaktif</option></select></label>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="p" type="submit">Simpan pengguna</button><button type="button" id="u-new">Form baru</button><span class="note" id="u-msg"></span></div>
+  </form>
+  <div id="ulist"><p class="note">Memuat…</p></div>
+</section>
+<section id="v-akun" class="hide">
+  <h2>Akun saya</h2>
+  <div class="box" id="ak-info"></div>
+  <form id="fpin" class="box">
+    <h3 style="margin-top:0">Ganti PIN</h3>
+    <div class="grid">
+      <label>PIN lama<input id="p-old" type="password" inputmode="numeric" required></label>
+      <label>PIN baru (4-8 angka)<input id="p-new" type="password" inputmode="numeric" required></label>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="p" type="submit">Simpan PIN</button><span class="note" id="p-msg"></span></div>
+  </form>
+  <button class="d" id="logout">Keluar dari akun</button>
 </section>
 </main>
 
@@ -172,13 +213,12 @@ const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorag
 $('f-jenis').innerHTML=JENIS.map(j=>`<option>${j}</option>`).join('');
 $('f-afd').innerHTML=AFD.map(j=>`<option>${j}</option>`).join('');
 $('f-tgl').value=today();
-$('sc-by').value=ls('ppk-by')||'';
-$('sc-by').onchange=e=>ls('ppk-by',e.target.value.trim());
 
 /* ---- penyimpanan: Google Sheet via Apps Script, antrian offline ---- */
 const CFGK='ppk-cfg';
 let cfg={};try{cfg=JSON.parse(ls(CFGK)||'{}')}catch(e){}
 {const m=/^#s=([A-Za-z0-9_-]+)$/.exec(location.hash);if(m){try{cfg=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));ls(CFGK,JSON.stringify(cfg));history.replaceState(null,'','#gudang')}catch(e){}}}
+let sess={};try{sess=JSON.parse(ls('ppk-sess')||'{}')}catch(e){}
 let conf=[],pend=[];try{conf=JSON.parse(ls('ppk-conf')||'[]');pend=JSON.parse(ls('ppk-pend')||'[]')}catch(e){}
 function merge(a,b){for(const k in b){if(b[k]&&typeof b[k]=='object'&&!Array.isArray(b[k])){a[k]=a[k]||{};merge(a[k],b[k])}else a[k]=b[k]}return a}
 const serial=fn=>Promise.resolve().then(fn);
@@ -193,14 +233,14 @@ function rebuild(){
 }
 function savePend(){ls('ppk-pend',JSON.stringify(pend))}
 function stat(t,warn){$('dbbar').textContent=t;$('dbbar').classList.toggle('hide',!t);$('dbbar').style.background=warn?'':'var(--ok)'}
-function push(v){v.e=eid();v.t=v.t||Date.now();v.by=$('sc-by').value.trim();pend.push(v);savePend();rebuild();flush()}
+function push(v){v.e=eid();v.t=v.t||Date.now();v.by=sess.user?sess.user.nama:'';pend.push(v);savePend();rebuild();flush()}
 let flushing=false;
 async function flush(){
-  if(flushing||!pend.length||!cfg.url)return;flushing=true;
+  if(flushing||!pend.length||!cfg.url||!sess.token)return;flushing=true;
   const batch=pend.slice(0,50);
   try{
-    const r=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:cfg.key||'',ev:batch})});
-    const j=await r.json();if(!j.ok)throw new Error(j.err||'ditolak');
+    const r=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:sess.token,ev:batch})});
+    const j=await r.json();if(j.err=='auth'){logout('Sesi login berakhir, silakan masuk lagi.');flushing=false;return}if(!j.ok){stat('Ditolak server: '+j.err,1);flushing=false;return}
     const sent=new Set(batch.map(v=>v.e));pend=pend.filter(v=>!sent.has(v.e));conf=conf.concat(batch);savePend();
     stat(pend.length?`Mengirim ${pend.length} scan…`:'');
   }catch(e){stat(`Offline: ${pend.length} scan tersimpan di HP ini dan akan dikirim otomatis saat ada sinyal.`,1)}
@@ -208,10 +248,11 @@ async function flush(){
 }
 let pulling=false,pulled=0;
 async function pull(){
-  if(pulling||!cfg.url)return;pulling=true;
+  if(pulling||!cfg.url||!sess.token)return;pulling=true;
   try{
-    const r=await fetch(cfg.url+(cfg.url.includes('?')?'&':'?')+'key='+encodeURIComponent(cfg.key||'')+'&from='+pulled);
-    const j=await r.json();if(!j.ok)throw new Error(j.err||'ditolak');
+    const r=await fetch(cfg.url+(cfg.url.includes('?')?'&':'?')+'token='+encodeURIComponent(sess.token)+'&from='+pulled);
+    const j=await r.json();if(j.err=='auth'){pulling=false;return logout('Sesi login berakhir, silakan masuk lagi.')}if(!j.ok)throw new Error(j.err||'ditolak');
+    if(j.user&&JSON.stringify(j.user)!=JSON.stringify(sess.user)){sess.user=j.user;ls('ppk-sess',JSON.stringify(sess));applyUser()}
     if(j.from==0){conf=[]}
     const evs=j.rows.map(r=>{try{return JSON.parse(r)}catch(e){return null}}).filter(Boolean);
     const have=new Set(conf.map(v=>v.e));if(j.from==0)conf=evs;else for(const v of evs)if(!have.has(v.e))conf.push(v);
@@ -283,7 +324,7 @@ function renderScanHead(){
   const g=mode=='gudang';
   $('sc-h').textContent=g?'Gudang: scan zak keluar':'Afdeling: scan zak diterima';
   if(g){const L=ids();$('sc-sel-l').innerHTML=`DO yang dikeluarkan<select id="sc-sel"><option value="">Pilih otomatis dari scan pertama</option>${L.map(id=>`<option value="${id}"${id==selDo?' selected':''}>${esc(S.b[id].no)} · ${esc(S.b[id].jenis)} → ${esc(S.b[id].afd)}</option>`).join('')}</select>`}
-  else{$('sc-sel-l').innerHTML=`Afdeling penerima<select id="sc-sel"><option value="">Pilih afdeling</option>${AFD.map(a=>`<option${a==selAfd?' selected':''}>${a}</option>`).join('')}</select>`}
+  else{if(role()=='afdeling')selAfd=sess.user.afdeling;$('sc-sel-l').innerHTML=`Afdeling penerima<select id="sc-sel"${role()=='afdeling'?' disabled':''}><option value="">Pilih afdeling</option>${AFD.map(a=>`<option${a==selAfd?' selected':''}>${a}</option>`).join('')}</select>`}
   $('sc-sel').onchange=e=>{if(g)selDo=e.target.value;else{selAfd=e.target.value;ls('ppk-afd',selAfd)}renderProg()};
 }
 function renderProg(){
@@ -308,7 +349,7 @@ function handle(raw){
   const id=m[1],n=+m[2],b=S.b[id];
   if(!b)return show('er','DO tidak ditemukan','Label ini milik DO yang sudah dihapus atau belum termuat.');
   if(n<1||n>b.qty)return show('er','Nomor zak tidak valid',`Zak ${n} di luar 1 sampai ${b.qty}`);
-  const by=$('sc-by').value.trim(),t=Date.now(),iz=(S.iss[id]||{}).zak||{},rz=(S.rec[id]||{}).zak||{};
+  const by=sess.user?sess.user.nama:'',t=Date.now(),iz=(S.iss[id]||{}).zak||{},rz=(S.rec[id]||{}).zak||{};
   if(mode=='gudang'){
     if(!selDo){selDo=id;renderScanHead()}
     if(id!=selDo)return show('er','Zak dari DO lain',`Zak ini milik DO ${b.no} (${b.afd}), bukan DO yang sedang dikeluarkan.`);
@@ -378,12 +419,17 @@ $('csv').onclick=async()=>{
 
 /* ---- routing ---- */
 function render(){
-  if(mode=='setup')renderSetup();else if(mode=='do')renderDo();
+  if(mode=='setup')renderSetup();else if(mode=='users'||mode=='akun'||mode=='login')return;else if(mode=='do')renderDo();
   else if(mode=='rekap')renderRekap();
   else{if(mode=='gudang'&&!document.activeElement?.matches('#sc-sel'))renderScanHead();renderProg()}
 }
 function route(){
-  const h=(location.hash||'#do').slice(1);mode=['do','gudang','afdeling','rekap','setup'].includes(h)?h:'do';$('v-setup').classList.toggle('hide',mode!='setup');
+  const h=(location.hash||'').slice(1),A=allowed();
+  mode=!cfg.url?'setup':!sess.token?'login':A.includes(h)?h:A[0];
+  if(location.hash.slice(1)!=mode&&mode!='login')history.replaceState(null,'','#'+mode);
+  for(const k of['setup','users','akun','login'])$('v-'+k).classList.toggle('hide',mode!=k);
+  $('nav').classList.toggle('hide',mode=='login'||(mode=='setup'&&!sess.token));
+  if(mode=='users')loadUsers();if(mode=='akun')renderAkun();
   for(const a of $('nav').children)a.classList.toggle('on',a.getAttribute('href')=='#'+mode);
   $('v-do').classList.toggle('hide',mode!='do');$('v-rekap').classList.toggle('hide',mode!='rekap');
   $('v-scan').classList.toggle('hide',!(mode=='gudang'||mode=='afdeling'));
@@ -392,21 +438,63 @@ function route(){
   render();
 }
 selAfd=ls('ppk-afd')||'';
-addEventListener('hashchange',route);route();
 /* ---- pengaturan ---- */
 function renderSetup(){
-  $('s-url').value=cfg.url||'';$('s-key').value=cfg.key||'';
-  if(cfg.url){const s=btoa(unescape(encodeURIComponent(JSON.stringify(cfg)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  $('s-url').value=cfg.url||'';
+  if(cfg.url){const s=btoa(unescape(encodeURIComponent(JSON.stringify({url:cfg.url})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
     const link=location.origin+location.pathname+'#s='+s;$('s-link').value=link;$('s-qr').innerHTML=qrSvg(link);$('s-share').classList.remove('hide')}
   else $('s-share').classList.add('hide');
 }
-$('fset').onsubmit=e=>{e.preventDefault();cfg={url:$('s-url').value.trim(),key:$('s-key').value.trim()};ls(CFGK,JSON.stringify(cfg));conf=[];pulled=0;renderSetup();$('s-msg').textContent='Tersimpan. Mengambil data…';pull().then(()=>$('s-msg').textContent=conf.length?`Terhubung. ${conf.length} catatan dimuat.`:'Terhubung (belum ada data).');startSync()};
+$('fset').onsubmit=e=>{e.preventDefault();cfg={url:$('s-url').value.trim()};ls(CFGK,JSON.stringify(cfg));conf=[];pulled=0;renderSetup();$('s-msg').textContent='Tersimpan. Mengambil data…';stat('');if(!sess.token){route()}else{pull();startSync();$('s-msg').textContent='Tersimpan.'}};
 $('s-copy').onclick=async()=>{try{await navigator.clipboard.writeText($('s-link').value);$('s-copy').textContent='Tersalin'}catch(e){$('s-link').select()}};
 let syncing=false;
 function startSync(){if(syncing)return;syncing=true;pull();flush();setInterval(pull,10000);addEventListener('online',()=>{flush();pull()});addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
+/* ---- login & peran ---- */
+const ROLES={admin:['do','gudang','afdeling','rekap','users','setup','akun'],gudang:['do','gudang','rekap','akun'],afdeling:['afdeling','rekap','akun']};
+const PERAN={admin:'Admin',gudang:'Kerani gudang',afdeling:'Kerani afdeling'};
+function role(){return sess.user?sess.user.peran:''}
+function allowed(){return ROLES[role()]||['akun']}
+function applyUser(){
+  const u=sess.user;$('who').classList.toggle('hide',!u);
+  if(u){$('who').textContent=`${u.nama} · ${PERAN[u.peran]||u.peran}${u.afdeling?' · '+u.afdeling:''}`;$('sc-by').value=u.nama}
+  const A=allowed();for(const a of $('nav').children)a.classList.toggle('hide',!A.includes(a.getAttribute('href').slice(1)));
+}
+async function api(body){const r=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json()}
+$('flogin').onsubmit=async e=>{
+  e.preventDefault();$('l-err').textContent='Memeriksa…';
+  try{const j=await api({act:'login',u:$('l-u').value.trim(),p:$('l-p').value});
+    if(!j.ok){$('l-err').textContent=j.err||'Gagal masuk';return}
+    sess={token:j.token,user:j.user};ls('ppk-sess',JSON.stringify(sess));$('l-p').value='';$('l-err').textContent='';
+    applyUser();location.hash='#'+allowed()[0];route();startSync();
+  }catch(err){$('l-err').textContent='Tidak bisa terhubung. Cek sinyal.'}
+};
+function logout(msg){
+  if(pend.length&&!msg&&!confirmOut){confirmOut=1;$('logout').textContent=`Masih ada ${pend.length} scan belum terkirim. Tekan lagi untuk tetap keluar`;return}
+  sess={};ls('ppk-sess','{}');conf=[];pend=[];pulled=0;savePend();ls('ppk-conf','[]');rebuild();applyUser();
+  $('l-err').textContent=msg||'';route();
+}
+let confirmOut=0;
+$('logout').onclick=()=>logout();
+function renderAkun(){const u=sess.user||{};$('ak-info').innerHTML=`<b>${esc(u.nama)}</b><br><span class="note">Username: ${esc(u.username)} · ${esc(PERAN[u.peran]||u.peran)}${u.afdeling?' · '+esc(u.afdeling):''}</span>`}
+$('fpin').onsubmit=async e=>{e.preventDefault();$('p-msg').textContent='Menyimpan…';
+  try{const j=await api({act:'pin',token:sess.token,old:$('p-old').value,pin:$('p-new').value});$('p-msg').textContent=j.ok?'PIN berhasil diganti.':(j.err=='auth'?'Sesi berakhir':j.err);if(j.ok){$('p-old').value='';$('p-new').value=''}}catch(err){$('p-msg').textContent='Tidak bisa terhubung.'}};
+/* ---- kelola pengguna (admin) ---- */
+let USERS=[];
+$('u-afd').innerHTML=AFD.map(a=>`<option>${a}</option>`).join('');
+const syncAfd=()=>$('u-afd-l').classList.toggle('hide',$('u-peran').value!='afdeling');$('u-peran').onchange=syncAfd;
+function fillUser(u){$('u-un').value=u?u.username:'';$('u-un').readOnly=!!u;$('u-nama').value=u?u.nama:'';$('u-peran').value=u?u.peran:'gudang';$('u-afd').value=u&&u.afdeling||AFD[0];$('u-pin').value='';$('u-aktif').value=!u||u.aktif?'1':'0';syncAfd();$('u-msg').textContent=u?'Mengubah '+u.username:''}
+$('u-new').onclick=()=>fillUser(null);
+function renderUsers(){$('ulist').innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Username</th><th>Nama</th><th>Peran</th><th>Afdeling</th><th>Status</th><th></th></tr></thead><tbody>${USERS.map((u,i)=>`<tr><td><b>${esc(u.username)}</b></td><td>${esc(u.nama)}</td><td>${esc(PERAN[u.peran]||u.peran)}</td><td>${esc(u.afdeling)}</td><td><span class="tag ${u.aktif?'t-ok':'t-mu'}">${u.aktif?'Aktif':'Nonaktif'}</span></td><td><button data-u="${i}">Ubah</button></td></tr>`).join('')}</tbody></table></div>`}
+$('ulist').onclick=e=>{const i=e.target.dataset.u;if(i!=null){fillUser(USERS[i]);$('fuser').scrollIntoView({behavior:'smooth'})}};
+async function loadUsers(){try{const j=await api({act:'users',token:sess.token});if(j.ok){USERS=j.users;renderUsers()}else $('ulist').innerHTML=`<p class="err">${esc(j.err)}</p>`}catch(e){$('ulist').innerHTML='<p class="err">Tidak bisa memuat pengguna.</p>'}}
+$('fuser').onsubmit=async e=>{e.preventDefault();$('u-msg').textContent='Menyimpan…';
+  const user={username:$('u-un').value.trim().toLowerCase(),nama:$('u-nama').value.trim(),peran:$('u-peran').value,afdeling:$('u-afd').value,pin:$('u-pin').value.trim(),aktif:$('u-aktif').value=='1'};
+  try{const j=await api({act:'saveUser',token:sess.token,user});if(j.ok){USERS=j.users;renderUsers();fillUser(null);$('u-msg').textContent='Tersimpan: '+user.username}else $('u-msg').textContent=j.err}catch(err){$('u-msg').textContent='Tidak bisa terhubung.'}};
+fillUser(null);
+applyUser();addEventListener('hashchange',route);route();
 rebuild();
-if(!cfg.url){stat('Aplikasi belum terhubung ke Google Sheet. Buka menu Pengaturan.',1);if(!location.hash)location.hash='#setup'}
-else startSync();
+if(!cfg.url)stat('Aplikasi belum terhubung ke Google Sheet.',1);
+else if(sess.token)startSync();
 }
 </script>
 </body>
