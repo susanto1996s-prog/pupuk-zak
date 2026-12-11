@@ -216,7 +216,9 @@ $('f-tgl').value=today();
 
 /* ---- penyimpanan: Google Sheet via Apps Script, antrian offline ---- */
 const CFGK='ppk-cfg';
+const DEFAULT_URL='https://script.google.com/macros/s/AKfycbx3sT7brTM6cNF_MT2UlvjlFx594WA2DyoGjw0Cc4mLMwtM9LUb3yNQ9wvROwbJ9Woy/exec';
 let cfg={};try{cfg=JSON.parse(ls(CFGK)||'{}')}catch(e){}
+if(!cfg.url)cfg={url:DEFAULT_URL};
 {const m=/^#s=([A-Za-z0-9_-]+)$/.exec(location.hash);if(m){try{cfg=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));ls(CFGK,JSON.stringify(cfg));history.replaceState(null,'','#gudang')}catch(e){}}}
 let sess={};try{sess=JSON.parse(ls('ppk-sess')||'{}')}catch(e){}
 let conf=[],pend=[];try{conf=JSON.parse(ls('ppk-conf')||'[]');pend=JSON.parse(ls('ppk-pend')||'[]')}catch(e){}
