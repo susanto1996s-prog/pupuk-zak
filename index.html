@@ -65,6 +65,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 details{border-top:1px solid var(--line);padding:8px 0}
 summary{cursor:pointer;font-weight:600;min-height:32px}
 .hide{display:none!important}
+.seg{display:inline-flex;border:1.5px solid var(--g2);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0;min-height:40px}.seg button.on{background:var(--g2);color:#fff}
+#b-ttab tr.day{cursor:pointer}#b-ttab tr.day td:first-child::before{content:'▸ ';color:var(--mut)}#b-ttab tr.day.open td:first-child::before{content:'▾ '}
+#b-ttab tr.dsub td{font-size:13px;background:var(--card)}#b-ttab tfoot td{font-weight:700;border-top:2px solid var(--line)}
 .who{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .who a{color:#fff;font-size:14px}
 .login{max-width:380px;margin:8vh auto}
@@ -138,10 +141,27 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 </section>
 
 <section id="v-rekap" class="hide">
-  <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Rekonsiliasi gudang vs afdeling</h2><button id="csv">Unduh CSV</button></div>
+  <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Rekonsiliasi gudang vs afdeling</h2><div class="seg" role="tablist"><button type="button" id="rm-do" class="on">Per DO</button><button type="button" id="rm-bln">Per bulan</button></div></div>
+  <div id="r-do">
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button id="csv">Unduh CSV</button></div>
   <div class="grid" id="kpi" style="margin:16px 0"></div>
   <div class="scroll"><table class="stack" id="rtab"></table></div>
   <div id="rdet" style="margin-top:12px"></div>
+  </div>
+  <div id="r-bln" class="hide">
+  <div class="grid" style="margin:16px 0 8px">
+    <label>Bulan<select id="b-bln"></select></label>
+    <label>Jenis pupuk<select id="b-jenis"></select></label>
+    <label>Afdeling<select id="b-afd"></select></label>
+  </div>
+  <p class="note" style="margin:0 0 12px">Dikelompokkan menurut tanggal DO. Klik tanggal untuk melihat rincian DO-nya.</p>
+  <div class="row" style="justify-content:flex-end"><button id="csv-bln">Unduh CSV bulan ini</button></div>
+  <div class="grid" id="b-kpi" style="margin:16px 0"></div>
+  <h3>Ringkasan per jenis pupuk</h3>
+  <div class="scroll"><table class="stack" id="b-jtab"></table></div>
+  <h3>Rincian per tanggal</h3>
+  <div class="scroll"><table id="b-ttab"></table></div>
+  </div>
 </section>
 <section id="v-setup" class="hide">
   <h2>Pengaturan koneksi</h2>
@@ -402,6 +422,7 @@ $('photo').onchange=e=>{
 
 /* ---- rekap ---- */
 function renderRekap(){
+  if(rmode=='bln')return renderBulan();
   const L=ids().map(id=>({id,...stats(id)}));
   const tot=k=>L.reduce((a,s)=>a+s[k].length,0);
   const qty=L.reduce((a,s)=>a+s.b.qty,0),an=L.reduce((a,s)=>a+s.an.length,0);
@@ -411,6 +432,47 @@ function renderRekap(){
   $('rdet').innerHTML=L.filter(s=>s.out.length||s.an.length).map(s=>`<details><summary>DO ${esc(s.b.no)} · rincian zak</summary><p><b>Keluar, belum diterima:</b> ${rng(s.miss)}</p><p><b>Belum keluar gudang:</b> ${rng(s.notOut)}</p>${s.an.length?`<p><b>Anomali:</b></p><ul>${s.an.map(a=>`<li>${fmt(a.t)} · zak ${esc(a.n)} · ${esc(a.jenis)}: ${esc(a.ket)}${a.by?' ('+esc(a.by)+')':''}</li>`).join('')}</ul>`:''}</details>`).join('');
   
 }
+/* ---- rekap per bulan ---- */
+let rmode='do';const openDays=new Set();
+const BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const blnName=m=>BLN[+m.slice(5,7)-1]+' '+m.slice(0,4);
+const hari=d=>new Date(d+'T00:00:00').toLocaleDateString('id-ID',{weekday:'short',day:'2-digit',month:'short'});
+const kg=v=>v.toLocaleString('id-ID');
+function setRmode(m){rmode=m;$('rm-do').classList.toggle('on',m=='do');$('rm-bln').classList.toggle('on',m=='bln');$('r-do').classList.toggle('hide',m!='do');$('r-bln').classList.toggle('hide',m!='bln');renderRekap()}
+$('rm-do').onclick=()=>setRmode('do');$('rm-bln').onclick=()=>setRmode('bln');
+function fillSel(el,opts,keep){const v=el.value;el.innerHTML=opts.map(([k,t])=>`<option value="${esc(k)}">${esc(t)}</option>`).join('');if([...el.options].some(o=>o.value==v))el.value=v;else if(keep!=null)el.value=keep}
+function blnData(){
+  const m=$('b-bln').value,j=$('b-jenis').value,a=$('b-afd').value;
+  return ids().map(id=>({id,...stats(id)})).filter(s=>(s.b.tgl||'').slice(0,7)==m&&(!j||s.b.jenis==j)&&(!a||s.b.afd==a));
+}
+const agg=L=>{const r={doc:L.length,qty:0,out:0,rec:0,miss:0,nout:0,an:0,kq:0,ko:0,kr:0,km:0};for(const s of L){const w=+s.b.berat||0;r.qty+=s.b.qty;r.out+=s.out.length;r.rec+=s.rec.length;r.miss+=s.miss.length;r.nout+=s.notOut.length;r.an+=s.an.length;r.kq+=s.b.qty*w;r.ko+=s.out.length*w;r.kr+=s.rec.length*w;r.km+=s.miss.length*w}return r};
+function renderBulan(){
+  const all=ids().map(id=>S.b[id]);
+  const months=[...new Set(all.map(b=>(b.tgl||'').slice(0,7)).filter(Boolean).concat(today().slice(0,7)))].sort().reverse();
+  fillSel($('b-bln'),months.map(m=>[m,blnName(m)]),today().slice(0,7));
+  fillSel($('b-jenis'),[['','Semua jenis'],...JENIS.concat(all.map(b=>b.jenis)).filter((v,i,x)=>v&&x.indexOf(v)==i).map(v=>[v,v])]);
+  fillSel($('b-afd'),[['','Semua afdeling'],...AFD.concat(all.map(b=>b.afd)).filter((v,i,x)=>v&&x.indexOf(v)==i).map(v=>[v,v])]);
+  const L=blnData(),T=agg(L);
+  $('b-kpi').innerHTML=[['DO',T.doc],['Zak dalam DO',T.qty],['Keluar gudang',T.out],['Diterima afdeling',T.rec],['Keluar belum diterima',T.miss],['Anomali',T.an]].map(([k,v],i)=>`<div class="box" style="margin:0"><div class="note">${k}</div><div class="big" style="${i>=4&&v?'color:var(--r)':''}">${v}</div></div>`).join('');
+  const byJ={};for(const s of L)(byJ[s.b.jenis]??=[]).push(s);
+  const jrows=Object.keys(byJ).sort().map(j=>{const r=agg(byJ[j]);return`<tr><td><b>${esc(j)}</b></td><td class="n">${r.doc}</td><td class="n">${r.qty}</td><td class="n">${r.out}</td><td class="n">${r.rec}</td><td class="n">${r.miss}</td><td class="n">${kg(r.kq)}</td><td class="n">${kg(r.kr)}</td><td class="n">${kg(r.km)}</td></tr>`}).join('');
+  $('b-jtab').innerHTML=`<thead><tr><th>Jenis pupuk</th><th class="n">DO</th><th class="n">Zak DO</th><th class="n">Keluar</th><th class="n">Diterima</th><th class="n">Selisih</th><th class="n">Kg DO</th><th class="n">Kg diterima</th><th class="n">Kg selisih</th></tr></thead><tbody>${jrows||'<tr><td colspan="9" class="note">Tidak ada DO di bulan ini.</td></tr>'}</tbody>`;
+  const byD={};for(const s of L)(byD[s.b.tgl]??=[]).push(s);
+  const days=Object.keys(byD).sort();
+  const head=`<thead><tr><th>Tanggal</th><th class="n">DO</th><th class="n">Zak DO</th><th class="n">Keluar</th><th class="n">Diterima</th><th class="n">Selisih</th><th class="n">Belum keluar</th><th class="n">Kg selisih</th><th>Status</th></tr></thead>`;
+  const body=days.map(d=>{const r=agg(byD[d]);const st=r.an?['Ada anomali','t-er']:r.miss?[`Kurang ${r.miss}`,'t-wa']:r.rec==r.qty?['Lengkap','t-ok']:r.out?['Sebagian','t-wa']:['Belum keluar','t-mu'];const op=openDays.has(d);
+    return`<tr class="day${op?' open':''}" data-d="${esc(d)}"><td><b>${esc(hari(d))}</b></td><td class="n">${r.doc}</td><td class="n">${r.qty}</td><td class="n">${r.out}</td><td class="n">${r.rec}</td><td class="n">${r.miss}</td><td class="n">${r.nout}</td><td class="n">${kg(r.km)}</td><td><span class="tag ${st[1]}">${st[0]}</span></td></tr>`+
+    (op?byD[d].map(s=>{const[t,c]=status(s);return`<tr class="dsub"><td>${esc(s.b.no)}<br><span class="note">${esc(s.b.jenis)} · ${esc(s.b.afd)}</span></td><td></td><td class="n">${s.b.qty}</td><td class="n">${s.out.length}</td><td class="n">${s.rec.length}</td><td class="n">${s.miss.length}</td><td class="n">${s.notOut.length}</td><td class="n">${kg(s.miss.length*s.b.berat)}</td><td><span class="tag ${c}">${t}</span>${s.miss.length?`<br><span class="note">Zak belum diterima: ${s.miss.join(', ')}</span>`:''}</td></tr>`}).join(''):'')}).join('');
+  $('b-ttab').innerHTML=head+`<tbody>${body||'<tr><td colspan="9" class="note">Tidak ada DO di bulan ini.</td></tr>'}</tbody>`+(days.length?`<tfoot><tr><td>Total ${esc(blnName($('b-bln').value))}</td><td class="n">${T.doc}</td><td class="n">${T.qty}</td><td class="n">${T.out}</td><td class="n">${T.rec}</td><td class="n">${T.miss}</td><td class="n">${T.nout}</td><td class="n">${kg(T.km)}</td><td></td></tr></tfoot>`:'');
+}
+for(const k of['b-bln','b-jenis','b-afd'])$(k).onchange=()=>renderBulan();
+$('b-ttab').onclick=e=>{const tr=e.target.closest('tr.day');if(!tr)return;const d=tr.dataset.d;openDays.has(d)?openDays.delete(d):openDays.add(d);renderBulan()};
+$('csv-bln').onclick=async()=>{
+  const rows=[['Tanggal DO','No DO','Jenis','Afdeling','Berat kg','Zak DO','Keluar gudang','Diterima afdeling','Selisih zak','Belum keluar','Kg DO','Kg diterima','Kg selisih','Anomali','Zak belum diterima']];
+  for(const s of blnData().sort((x,y)=>x.b.tgl<y.b.tgl?-1:x.b.tgl>y.b.tgl?1:0)){const w=+s.b.berat||0;rows.push([s.b.tgl,s.b.no,s.b.jenis,s.b.afd,w,s.b.qty,s.out.length,s.rec.length,s.miss.length,s.notOut.length,s.b.qty*w,s.rec.length*w,s.miss.length*w,s.an.length,s.miss.join(' ')])}
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\r\n');
+  try{await dl.save({filename:`rekon-bulanan-${$('b-bln').value}.csv`,data:'\ufeff'+csv})}catch(e){}
+};
 $('csv').onclick=async()=>{
   const rows=[['No DO','Tanggal','Jenis','Berat kg','Afdeling','Zak','Keluar gudang','Petugas gudang','Diterima afdeling','Petugas afdeling','Status']];
   for(const id of ids()){const b=S.b[id],iz=(S.iss[id]||{}).zak||{},rz=(S.rec[id]||{}).zak||{};
